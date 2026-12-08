@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Takenlijst</title>
+<meta name="claude:search" content="Takenlijst is een eenvoudige to-do-app in de stijl van een Android-app: witte achtergrond, ronde kaarten met een schuifje om een taak af te ronden en een navigatiebalk met Taken, Projecten, Agenda en Klaar. Je voegt een taak toe met titel en datum, ook door ‘morgen’ of ‘vrijdag 14:00’ te typen, en tikt op een taak voor tijd, herhalen, prioriteit, notities en subtaken. Projecten zijn voor de lange baan, met of zonder deadline en met stappen en een voortgangsbalk. Taken en projecten sorteer je op datum of naam, oplopend of aflopend. Ook bekend als takenapp, checklist, todo-lijst, projectenlijst of planner.">
+<meta name="theme-color" content="#ffffff">
+<meta name="takenlijst-pakket" content="ja">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<style>
+/* VOICE   rustig en zakelijk, als een ingebouwde Android-app
+   IDEA    de lijst van de Android-klok: tonale kaarten met een schuifje, navigatie onderin
+   PICTURE de lopende takenlijst zelf, direct onder een rustige titel
+   COLOUR  wit, tonaal blauw voor kaarten en accenten, rood alleen voor te laat
+   LAYOUT  telefoon: navigatiebalk en grote plusknop onderin; vanaf 840px een rail links */
+:root{color-scheme:light;--bg:#fff;--s1:#f0f3fa;--s2:#e4e9f5;--s3:#cfd6e6;--ink:#1a1c21;--mut:#586071;--soft:#8a90a2;--line:#e1e5ef;
+--pri:#0b57d0;--pc:#d3e3fd;--opc:#041e49;--red:#b3261e;--org:#a35a00;--g:16px;--nav:80px;--sab:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+body.lock{overflow:hidden}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;margin:0}
+a{color:var(--pri)}
+.i{width:24px;height:24px;fill:currentColor;flex:none;display:block}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+[hidden]{display:none!important}
+
+/* navigatie */
+.nav{position:fixed;z-index:30;left:0;right:0;bottom:0;height:calc(var(--nav) + var(--sab));padding-bottom:var(--sab);background:var(--s1);display:flex;justify-content:center}
+.navi{display:flex;width:100%;max-width:520px}
+.nv{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--mut);font-size:12px;font-weight:500}
+.pill{position:relative;width:64px;height:32px;border-radius:16px;display:grid;place-items:center;transition:background-color .2s}
+.nv:hover .pill{background:var(--s2)}
+.nv[aria-current=page]{color:var(--ink);font-weight:700}
+.nv[aria-current=page] .pill{background:var(--pc);color:var(--opc)}
+.bdg{position:absolute;left:36px;top:-2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--pri);color:#fff;font-size:11px;font-weight:700;line-height:18px;text-align:center}
+.bdg.late{background:var(--red)}
+.fab{position:fixed;z-index:31;left:50%;bottom:calc(var(--nav) + var(--sab) + 16px);width:72px;height:72px;margin-left:-36px;border-radius:24px;background:var(--pc);color:var(--opc);display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.18),0 4px 12px rgba(0,0,0,.12);transition:transform .2s,box-shadow .2s}
+.fab:hover{box-shadow:0 2px 4px rgba(0,0,0,.2),0 8px 20px rgba(0,0,0,.14)}
+.fab .i{width:32px;height:32px}
+body.snk .fab{transform:translateY(-60px)}
+
+/* kop */
+.main{max-width:760px;margin:0 auto;padding:0 var(--g) calc(var(--nav) + var(--sab) + 112px)}
+body[data-tab=agenda] .main{max-width:1080px}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:2px;min-height:84px;margin:0 calc(-1 * var(--g));padding:14px 8px 8px var(--g);background:var(--bg);transition:box-shadow .2s}
+.top.sc{box-shadow:0 1px 0 var(--line)}
+.hd{flex:1}
+h1{margin:0;font-size:32px;line-height:1.15;font-weight:400}
+#sub{margin:2px 0 0;font-size:14px;color:var(--mut)}
+#sub .late{color:var(--red);font-weight:500}
+.acts{display:flex}
+.ib{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;color:var(--mut);flex:none;transition:background-color .15s}
+.ib:hover{background:var(--s1)}
+.ib.err{color:var(--red)}
+.ib.spin .i{animation:rot 1.1s linear infinite}
+@keyframes rot{to{transform:rotate(-360deg)}}
+.sb{flex:1;display:flex;align-items:center;height:56px;border-radius:28px;background:var(--s1);padding:0 4px;margin-right:8px}
+.sb input{flex:1;height:100%;border:0;background:none;outline:none;font-size:16px;padding:0 4px}
+.sb input::-webkit-search-cancel-button{display:none}
+
+/* lijst */
+.gh{display:flex;align-items:center;gap:8px;min-height:44px;margin:12px 4px 4px;font-size:14px;font-weight:700}
+.gh small{font-size:14px;font-weight:400;color:var(--mut)}
+.gh .n{color:var(--soft);font-weight:500}
+.gh.late{color:var(--red)}
+.gh .tb{margin-left:auto}
+.tb{height:40px;padding:0 12px;border-radius:20px;color:var(--pri);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.tb:hover{background:var(--s1)}
+.tb .i{width:20px;height:20px}
+.tb.red{color:var(--red)}
+.lbar{display:flex;margin:6px 0 -6px -8px}
+.lbar .tb{color:var(--mut)}
+.desc .i{transform:scaleY(-1)}
+.prog{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--mut)}
+.bar{flex:1;max-width:200px;height:6px;border-radius:3px;background:var(--s3);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:3px;background:var(--pri);transition:width .25s}
+.card.done .bar i{background:var(--soft)}
+.btn{height:40px;padding:0 24px;border-radius:20px;background:var(--pri);color:#fff;font-size:14px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap}
+.btn:hover{box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.btn:disabled{background:#e3e4e8;color:#a0a3ab;box-shadow:none;cursor:default}
+
+.card{background:var(--s1);border-radius:24px;margin-bottom:8px;scroll-margin:96px 0 190px;transition:background-color .2s,opacity .25s}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:4px;min-height:72px;padding:10px 6px 10px 20px;border-radius:24px;cursor:pointer}
+.card:not(.open) .ch:hover{background:var(--s2)}
+.tx{display:block;width:100%;text-align:left;padding:4px 0}
+.tt{font-size:18px;line-height:1.35;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:2px 14px;margin-top:3px;font-size:13px;color:var(--mut)}
+.meta:empty{display:none}
+.mi{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.mi .i{width:16px;height:16px}
+.mi.d{font-weight:500}
+.mi.late{color:var(--red)}.mi.tod{color:var(--pri)}
+.p1 .fl{color:var(--pri)}.p2 .fl{color:var(--org)}.p3 .fl{color:var(--red)}
+.card.done .tt{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--soft)}
+.card.fin{opacity:.6}.card.fin .tt{text-decoration:line-through}
+.card.gone{opacity:0;margin-bottom:0;transition:height .24s ease,margin .24s ease,opacity .2s}
+.card.new{animation:nw 1.8s ease-out}
+@keyframes nw{0%,35%{background:var(--pc)}}
+
+/* schuifje */
+.sw{width:60px;height:48px;display:grid;place-items:center;flex:none}
+.tr{position:relative;width:52px;height:32px;border-radius:16px;border:2px solid #74777f;background:#e2e4ec;transition:background-color .2s,border-color .2s}
+.th{position:absolute;top:50%;left:6px;width:16px;height:16px;margin-top:-8px;border-radius:50%;background:#74777f;display:grid;place-items:center;transition:left .2s cubic-bezier(.2,0,0,1),width .2s,height .2s,margin .2s,background-color .2s}
+.th .i{width:16px;height:16px;fill:var(--pri);opacity:0;transition:opacity .2s}
+.sw:hover .th{background:#44474f}
+.sw[aria-checked=true] .tr{background:var(--pri);border-color:var(--pri)}
+.sw[aria-checked=true] .th{left:22px;width:24px;height:24px;margin-top:-12px;background:#fff}
+.sw[aria-checked=true] .th .i{opacity:1}
+
+/* uitgeklapte kaart */
+.tti{display:block;width:100%;border:0;border-radius:0;background:none;resize:none;outline:none;overflow:hidden;padding:2px 0;font-size:18px;line-height:1.35;border-bottom:2px solid transparent}
+.tti:focus{border-bottom-color:var(--pri)}
+.ex{padding:0 16px 10px 20px;animation:exin .2s ease-out}
+@keyframes exin{from{opacity:0;transform:translateY(-6px)}}
+.r{display:grid;grid-template-columns:24px minmax(0,1fr);gap:16px;padding:10px 0}
+.r>.i{color:var(--mut);margin-top:1px}
+.rl{font-size:13px;font-weight:500;color:var(--mut);margin-bottom:8px}
+.rl b{color:var(--pri);font-weight:500}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{height:40px;padding:0 14px;border-radius:10px;border:1px solid var(--s3);background:var(--bg);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;transition:background-color .15s,border-color .15s}
+.chip:hover{background:var(--s2)}
+.chip[aria-pressed=true]{background:var(--pc);border-color:var(--pc);color:var(--opc)}
+.chip .i{width:18px;height:18px}
+.chip .dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+.chip.p1 .dot{color:var(--pri)}.chip.p2 .dot{color:var(--org)}.chip.p3 .dot{color:var(--red)}
+.fld{width:100%;min-height:48px;border:1px solid var(--s3);border-radius:12px;background:var(--bg);padding:11px 14px;font-size:16px;outline:none;transition:border-color .15s}
+.fld:focus{border-color:var(--pri);box-shadow:0 0 0 1px var(--pri)}
+textarea.fld{resize:none;min-height:88px;line-height:1.45;overflow:hidden}
+select.fld{appearance:none;-webkit-appearance:none;padding-right:40px;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23586071' d='M7 10l5 5 5-5z'/%3E%3C/svg%3E") no-repeat right 10px center/24px}
+.tm{width:auto;min-width:140px}
+.inl{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.subs{list-style:none;margin:0;padding:0}
+.sbi{display:flex;align-items:center;gap:2px;min-height:44px}
+.cb{width:40px;height:40px;display:grid;place-items:center;flex:none;margin-left:-8px}
+.cb>span{width:20px;height:20px;border:2px solid var(--mut);border-radius:4px;display:grid;place-items:center;transition:background-color .15s}
+.cb .i{width:16px;height:16px;fill:#fff;opacity:0}
+.cb[aria-checked=true]>span{background:var(--pri);border-color:var(--pri)}
+.cb[aria-checked=true] .i{opacity:1}
+.st{flex:1;height:40px;border:0;border-bottom:1px solid transparent;background:none;outline:none;font-size:16px}
+.st:focus{border-bottom-color:var(--pri)}
+.sbi.dn .st{color:var(--mut);text-decoration:line-through}
+.sbi .ib{width:40px;height:40px}
+.sadd{display:flex;gap:4px;align-items:center;margin-top:4px}
+.fa{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:6px 0 0 -12px}
+.fa .sp{flex:1}
+.stamp{font-size:12px;color:var(--soft);margin:2px 0 0 40px}
+
+/* kalender */
+.calh{display:flex;align-items:center;justify-content:space-between;padding-left:12px}
+.calh b{font-size:15px;font-weight:500}
+.calh span{display:flex}
+.calg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center}
+.wd{font-size:12px;line-height:32px;color:var(--mut)}
+.dy{position:relative;height:48px;display:grid;justify-items:center;align-content:start;padding-top:2px;font-size:14px}
+.dy>span{width:40px;height:40px;max-width:100%;border-radius:50%;display:grid;place-items:center;transition:background-color .15s}
+.dy:hover>span{background:var(--s2)}
+.dy.past{color:var(--soft)}
+.dy.td>span{color:var(--pri);font-weight:700;box-shadow:inset 0 0 0 1px var(--pri)}
+.dy[aria-pressed=true]>span{background:var(--pri);color:#fff;box-shadow:none}
+.dy i{position:absolute;left:50%;bottom:1px;transform:translateX(-50%);display:flex;gap:2px}
+.dy i b{width:4px;height:4px;border-radius:50%;background:var(--pri)}
+.dy i.late b{background:var(--red)}
+.card .cal{margin-top:12px;background:var(--bg);border-radius:16px;padding:8px}
+.ag{display:grid;gap:8px}
+.agc{background:var(--s1);border-radius:24px;padding:12px}
+.agf{display:flex;justify-content:flex-end;margin-top:4px}
+
+/* lege staat, laden, melding */
+.empty{text-align:center;padding:40px 16px;color:var(--mut)}
+.empty svg{width:168px;height:auto;display:block;margin:0 auto 18px}
+.empty h3{margin:0 0 6px;font-size:20px;font-weight:500;color:var(--ink)}
+.empty p{margin:0 auto 18px;max-width:36ch}
+.empty .inl{justify-content:center}
+.sk{height:76px;border-radius:24px;margin-bottom:8px;background:linear-gradient(90deg,var(--s1) 30%,var(--s2) 50%,var(--s1) 70%);background-size:300% 100%;animation:sh 1.4s linear infinite}
+@keyframes sh{from{background-position:100% 0}to{background-position:0 0}}
+.note{display:flex;gap:12px;align-items:center;background:#fff3e0;color:#4d3200;border-radius:16px;padding:10px 8px 10px 16px;margin:4px 0 8px;font-size:14px}
+.note p{margin:0;flex:1}
+.hintp{color:var(--mut);text-align:center;padding:32px 16px}
+.keys{display:none;margin:24px 4px 0;font-size:13px;color:var(--soft)}
+kbd{font:inherit;font-weight:500;color:var(--mut);background:var(--s1);border-radius:6px;padding:1px 7px}
+
+/* menu, dialogen, melding onderin */
+.menu{position:fixed;z-index:56;min-width:240px;padding:8px 0;border-radius:16px;background:var(--bg);box-shadow:0 4px 18px rgba(0,0,0,.18),0 1px 4px rgba(0,0,0,.1)}
+.menu button,.menu a{display:flex;align-items:center;gap:14px;width:100%;height:48px;padding:0 18px;font-size:15px;color:var(--ink);text-decoration:none;text-align:left}
+.menu button:hover,.menu a:hover{background:var(--s1)}
+.menu .i{color:var(--mut)}
+.menu .mh{padding:8px 18px 4px;font-size:13px;font-weight:500;color:var(--mut)}
+.menu hr{border:0;border-top:1px solid var(--line);margin:8px 0}
+.menu .ck .i{color:var(--pri)}
+.menu [aria-checked=false] .ck{visibility:hidden}
+.scrim{position:fixed;inset:0;z-index:50;background:rgba(16,22,38,.38);opacity:0;transition:opacity .2s}
+.scrim.on{opacity:1}
+.dlg{position:fixed;z-index:51;inset:0;display:flex;flex-direction:column;background:var(--bg);opacity:0;transform:translateY(24px);transition:opacity .2s,transform .2s}
+.dlg.on{opacity:1;transform:none}
+.dlf{display:flex;flex-direction:column;flex:1;min-height:0}
+.dlh{display:flex;align-items:center;gap:8px;min-height:64px;padding:8px 16px 8px 4px}
+.dlh h2{flex:1;margin:0;font-size:22px;font-weight:400}
+.dlb{flex:1;overflow:auto;padding:4px 20px 28px;overscroll-behavior:contain}
+.ati{display:block;width:100%;border:0;border-bottom:2px solid var(--s3);border-radius:0;outline:none;resize:none;overflow:hidden;background:none;font-size:22px;line-height:1.3;padding:8px 0 10px}
+.ati:focus{border-bottom-color:var(--pri)}
+.hint{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;min-height:40px;margin:8px 0 0;font-size:14px;color:var(--mut)}
+.pk{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:8px;background:var(--pc);color:var(--opc);font-weight:500}
+.pk .i{width:18px;height:18px}
+.lab{margin:18px 0 10px;font-size:14px;font-weight:500;color:var(--mut)}
+.lab b{color:var(--pri);font-weight:500}
+.acal{margin-top:12px;background:var(--s1);border-radius:20px;padding:8px}
+.prose{line-height:1.55}
+.prose ol{padding-left:22px;margin:12px 0}
+.prose li{margin-bottom:16px;padding-left:4px}
+.prose i{font-style:normal;font-weight:500;background:var(--s1);border-radius:6px;padding:0 5px}
+.small{font-size:14px;color:var(--mut)}
+label.lab{display:block}
+.fout{min-height:20px;margin:12px 0 0;color:var(--red);font-size:14px}
+.note.blue{flex-wrap:wrap;background:var(--pc);color:var(--opc)}
+.note.blue p{flex:1 1 calc(100% - 48px)}
+.note.blue .tb:first-of-type{margin-left:auto}
+#kopX[hidden]+h2{margin-left:16px}
+.cp{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin-top:8px}
+.cpo{font-size:14px;color:var(--mut)}
+.code{min-height:140px;margin-top:8px;font:13px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
+.snack{position:fixed;z-index:60;left:50%;bottom:calc(var(--nav) + var(--sab) + 10px);width:max-content;max-width:calc(100% - 24px);min-height:48px;display:flex;align-items:center;gap:8px;padding:4px 6px 4px 16px;border-radius:8px;background:#2f3036;color:#f2f0f7;font-size:14px;box-shadow:0 4px 14px rgba(0,0,0,.25);opacity:0;transform:translate(-50%,16px);pointer-events:none;transition:opacity .2s,transform .2s}
+.snack.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.snack button{flex:none;height:40px;padding:0 12px;border-radius:20px;color:#a8c7fa;font-weight:500;white-space:nowrap}
+
+@media(max-width:599px){
+ .ex{padding:0 12px 10px 16px}
+ .r{grid-template-columns:20px minmax(0,1fr);gap:12px}
+ .r>.i{width:20px;height:20px}
+ .ch{padding-left:16px}
+ .chip{padding:0 12px}
+}
+@media(min-width:600px){
+ .dlg{inset:auto;left:50%;top:50%;width:min(520px,calc(100% - 48px));max-height:min(780px,calc(100% - 48px));border-radius:28px;box-shadow:0 16px 48px rgba(0,0,0,.25);transform:translate(-50%,-47%)}
+ .dlg.on{transform:translate(-50%,-50%)}
+ .dlg.wide{width:min(680px,calc(100% - 48px))}
+}
+@media(min-width:840px){
+ :root{--g:28px}
+ body{padding-left:96px}
+ .nav{top:0;right:auto;width:96px;height:auto;padding:16px 0;flex-direction:column;align-items:center;justify-content:flex-start;gap:36px;background:var(--bg)}
+ .navi{flex-direction:column;gap:14px;width:auto}
+ .nv{flex:none;width:80px;height:60px}
+ .fab{position:static;margin:4px 0 0;width:56px;height:56px;border-radius:16px}
+ .fab .i{width:24px;height:24px}
+ body.snk .fab{transform:none}
+ .main{padding-bottom:64px}
+ .top{min-height:96px;padding-top:22px}
+ h1{font-size:36px}
+ .card{scroll-margin:110px 0 40px}
+ .snack{bottom:24px;left:calc(50% + 48px)}
+ .keys{display:block}
+}
+@media(min-width:1000px){
+ .ag{grid-template-columns:360px minmax(0,1fr);gap:28px;align-items:start}
+ .agc{position:sticky;top:104px}
+ .ag .gh:first-child{margin-top:0}
+}
+@media(hover:none){.keys{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body data-tab="taken">
+<div class="app" id="app">
+ <nav class="nav" aria-label="Weergaven">
+  <button class="fab" id="fab" type="button" title="Nieuwe taak (N)" aria-label="Nieuwe taak" data-i="add"></button>
+  <div class="navi">
+   <button class="nv" type="button" data-tab="taken" aria-current="page"><span class="pill" data-i="list"><b class="bdg" id="bdg" hidden></b></span>Taken</button>
+   <button class="nv" type="button" data-tab="projecten"><span class="pill" data-i="folder"></span>Projecten</button>
+   <button class="nv" type="button" data-tab="agenda"><span class="pill" data-i="month"></span>Agenda</button>
+   <button class="nv" type="button" data-tab="klaar"><span class="pill" data-i="taskalt"></span>Klaar</button>
+  </div>
+ </nav>
+ <main class="main">
+  <header class="top" id="top">
+   <div class="hd" id="hd"><h1 id="h1">Taken</h1><p id="sub">&nbsp;</p></div>
+   <form class="sb" id="sb" role="search" hidden>
+    <button class="ib" type="button" id="sBack" aria-label="Zoeken sluiten" data-i="back"></button>
+    <input id="q" type="search" placeholder="Zoeken in taken en projecten" aria-label="Zoeken in taken en projecten" autocomplete="off" enterkeyhint="search">
+    <button class="ib" type="button" id="sClr" aria-label="Zoekterm wissen" data-i="x" hidden></button>
+   </form>
+   <div class="acts" id="acts">
+    <button class="ib spin" type="button" id="syncBtn" aria-label="Verbinden…" title="Verbinden…" data-i="sync"></button>
+    <button class="ib" type="button" id="searchBtn" aria-label="Zoeken" title="Zoeken (/)" data-i="search"></button>
+    <button class="ib" type="button" id="menuBtn" aria-label="Meer opties" aria-haspopup="menu" data-i="more" hidden></button>
+   </div>
+  </header>
+  <div id="view"></div>
+  <p class="keys">Sneltoetsen: <kbd>N</kbd> nieuwe taak · <kbd>/</kbd> zoeken · <kbd>Esc</kbd> sluiten</p>
+ </main>
+</div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="menu" id="menu" role="menu" hidden></div>
+
+<div class="dlg" id="addDlg" role="dialog" aria-modal="true" aria-labelledby="addH" hidden>
+ <form class="dlf" id="addForm" autocomplete="off" novalidate>
+  <div class="dlh">
+   <button class="ib" type="button" data-close aria-label="Sluiten" data-i="x"></button>
+   <h2 id="addH">Nieuwe taak</h2>
+   <button class="btn" type="submit" id="aSave" disabled>Toevoegen</button>
+  </div>
+  <div class="dlb">
+   <textarea class="ati" id="aTitle" rows="1" maxlength="300" placeholder="Wat moet er gebeuren?" aria-label="Titel van de taak" enterkeyhint="done"></textarea>
+   <p class="hint" id="aHint"></p>
+   <div class="lab"><span id="aDlab">Datum</span> <b id="aDl"></b></div>
+   <div class="chips" id="aChips"></div>
+   <div class="cal acal" data-key="add" id="aCal"></div>
+   <div id="aTimeBox">
+    <div class="lab">Tijd <span style="font-weight:400">(optioneel)</span></div>
+    <div class="inl"><input class="fld tm" type="time" id="aTime" aria-label="Tijd"><button class="tb" type="button" id="aNoTime" hidden>Geen tijd</button></div>
+   </div>
+  </div>
+ </form>
+</div>
+
+<div class="dlg wide" id="drvDlg" role="dialog" aria-modal="true" aria-labelledby="drvH" hidden>
+ <div class="dlh"><button class="ib" type="button" data-close aria-label="Sluiten" data-i="x"></button><h2 id="drvH">Op Google Drive zetten</h2></div>
+ <div class="dlb prose">
+  <p>Zo komen je taken in je eigen Google Spreadsheet en gebruik je de app op je telefoon en je laptop, als echte app zonder adresbalk. Het instellen duurt ongeveer een kwartier en gaat het makkelijkst op een laptop.</p>
+  <ol>
+   <li><b>Maak een spreadsheet.</b> Ga naar <a href="https://sheets.new">sheets.new</a> en noem het bestand <i>Takenlijst</i>.</li>
+   <li><b>Open Apps Script.</b> Kies in het menu <i>Extensies</i> → <i>Apps Script</i>. Klik linksboven op <i>Naamloos project</i> en noem het <i>Takenlijst</i>.</li>
+   <li><b>Plak de servercode.</b> Selecteer alle tekst in <i>Code.gs</i> en vervang die door:
+    <div class="cp"><button class="btn" type="button" data-copy="code">Kopieer Code.gs</button><span class="cpo"></span></div><textarea class="fld code" readonly hidden aria-label="Code.gs"></textarea>
+    Klik daarna op het opslaan-icoon.</li>
+   <li><b>Publiceer als web-app.</b> Klik rechtsboven op <i>Implementeren</i> (Deploy) → <i>Nieuwe implementatie</i>. Kies bij het tandwiel <i>Web-app</i>. Zet <i>Uitvoeren als</i> op <i>Ik</i> en <i>Wie heeft toegang</i> op <i>Iedereen</i>. Klik op <i>Implementeren</i> en kopieer de <i>web-app-URL</i> (die eindigt op /exec).<br>
+    <span class="small">‘Iedereen’ is nodig zodat de app zonder Google-login bij je spreadsheet kan. Je taken zijn beveiligd met een geheime sleutel: zonder die sleutel ziet niemand iets.</span></li>
+   <li><b>Geef toestemming.</b> Klik op <i>Toegang autoriseren</i> en kies je Google-account. Zie je ‘Google heeft deze app niet geverifieerd’? Dat klopt, want het is je eigen script. Klik op <i>Geavanceerd</i> → <i>Ga naar Takenlijst (onveilig)</i> → <i>Toestaan</i>. Het script krijgt alleen toegang tot deze ene spreadsheet.</li>
+   <li><b>Pak je sleutel.</b> Ververs je spreadsheet. Op het nieuwe tabblad <i>Koppelen</i> staat je sleutel in cel B3.</li>
+   <li><b>Zet de app online.</b> Zet de bestanden van het startpakket <i>telefoon-app</i> gratis op GitHub Pages. De uitleg staat in <i>LEESMIJ.txt</i> in het pakket.</li>
+   <li><b>Koppel.</b> Open je GitHub-pagina, plak je web-app-URL en je sleutel en kies <i>Koppelen</i>. Op je telefoon kies je daarna <i>Installeren</i>.</li>
+  </ol>
+  <p class="small">Krijg je later een nieuwe versie van de code? Plak die op dezelfde plek en kies <i>Implementeren</i> → <i>Implementaties beheren</i> → potlood → <i>Versie: Nieuwe versie</i> → <i>Implementeren</i>. De link blijft hetzelfde.</p>
+  <p class="small">De Google-versie begint met een lege lijst. Taken uit deze versie gaan niet vanzelf mee.</p>
+ </div>
+</div>
+
+<div class="dlg" id="kopDlg" role="dialog" aria-modal="true" aria-labelledby="kopH" hidden>
+ <form class="dlf" id="kopForm" autocomplete="off" novalidate>
+  <div class="dlh">
+   <button class="ib" type="button" data-close aria-label="Sluiten" data-i="x" id="kopX"></button>
+   <h2 id="kopH">Koppelen met Google</h2>
+   <button class="btn" type="submit" id="kopOk">Koppelen</button>
+  </div>
+  <div class="dlb prose">
+   <p>Je taken staan in je Google-spreadsheet. Koppel de app er één keer mee. Dit apparaat onthoudt het daarna.</p>
+   <label class="lab" for="kopLink">Link van je Takenlijst</label>
+   <input class="fld" id="kopLink" type="url" inputmode="url" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec">
+   <p class="small">De web-app-link uit Apps Script. Hij eindigt op /exec.</p>
+   <label class="lab" for="kopKey">Sleutel</label>
+   <input class="fld" id="kopKey" type="text" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-FGHJK-LMNPQ-RSTUV">
+   <p class="small">Staat in je spreadsheet, op het tabblad <i>Koppelen</i>.</p>
+   <p class="fout" id="kopFout" role="alert"></p>
+  </div>
+ </form>
+</div>
+
+<datalist id="lists"></datalist>
+<div class="snack" id="snack" role="status" aria-live="polite"><span id="snMsg"></span><button type="button" id="snUndo" hidden>Ongedaan maken</button></div>
+
+<script>
+{
+/* ---------- hulpjes ---------- */
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const pd=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>ymd(new Date());
+const addDays=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const diff=s=>Math.round((pd(s)-pd(today()))/864e5);
+const cap=s=>s.charAt(0).toUpperCase()+s.slice(1);
+const F={long:new Intl.DateTimeFormat('nl-NL',{weekday:'long',day:'numeric',month:'long'}),short:new Intl.DateTimeFormat('nl-NL',{weekday:'short',day:'numeric',month:'short'}),month:new Intl.DateTimeFormat('nl-NL',{month:'long',year:'numeric'}),stamp:new Intl.DateTimeFormat('nl-NL',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'})};
+const WDL=['zondag','maandag','dinsdag','woensdag','donderdag','vrijdag','zaterdag'];
+const yearSfx=d=>d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'';
+const shortDate=s=>{const d=pd(s);return cap(F.short.format(d).replace(/\./g,''))+yearSfx(d)};
+const longDate=s=>{const d=pd(s);return cap(F.long.format(d))+yearSfx(d)};
+function dayName(s){const n=diff(s);return n===0?'Vandaag':n===1?'Morgen':n===-1?'Gisteren':n===2?'Overmorgen':n>2&&n<7?cap(WDL[pd(s).getDay()]):shortDate(s)}
+const nextMon=()=>{const d=new Date();d.setDate(d.getDate()+((8-d.getDay())%7||7));return ymd(d)};
+const weekend=()=>{const w=new Date().getDay();return w===6||w===0?today():addDays(today(),6-w)};
+const newId=()=>'t'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const REP={'':'Niet herhalen',day:'Elke dag',workday:'Elke werkdag',week:'Elke week',month:'Elke maand',year:'Elk jaar'};
+const PRIO=['Geen','Laag','Middel','Hoog'];
+const has=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+const ico=d=>`<svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const I={
+ add:ico('M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z'),
+ list:ico('M22 7h-9v2h9V7zm0 8h-9v2h9v-2zM5.54 11 2 7.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 11zm0 8L2 15.46l1.41-1.41 2.12 2.12 4.24-4.24 1.41 1.41L5.54 19z'),
+ month:ico('M19 4h-1V2h-2v2H8V2H6v2H5c-1.11 0-1.99.9-1.99 2L3 20a2 2 0 0 0 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zM9 14H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2zm-8 4H7v-2h2v2zm4 0h-2v-2h2v2zm4 0h-2v-2h2v2z'),
+ taskalt:ico('M22 5.18 10.59 16.6l-4.24-4.24 1.41-1.41 2.83 2.83 10-10L22 5.18zm-2.21 5.04c.13.57.21 1.17.21 1.78 0 4.42-3.58 8-8 8s-8-3.58-8-8 3.58-8 8-8c1.58 0 3.04.46 4.28 1.25l1.44-1.44A9.9 9.9 0 0 0 12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10c0-1.19-.22-2.33-.6-3.39l-1.61 1.61z'),
+ search:ico('M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z'),
+ more:ico('M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z'),
+ x:ico('M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z'),
+ back:ico('M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'),
+ left:ico('M15.41 7.41 14 6l-6 6 6 6 1.41-1.41L10.83 12z'),
+ right:ico('M10 6 8.59 7.41 13.17 12l-4.58 4.59L10 18l6-6z'),
+ up:ico('M12 8l-6 6 1.41 1.41L12 10.83l4.59 4.58L18 14z'),
+ cal:ico('M20 3h-1V1h-2v2H7V1H5v2H4c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 18H4V8h16v13z'),
+ clock:ico('M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8zm.5-13H11v6l5.25 3.15.75-1.23-4.5-2.67z'),
+ rep:ico('M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z'),
+ flag:ico('M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z'),
+ label:ico('M17.63 5.84C17.27 5.33 16.67 5 16 5L5 5.01C3.9 5.01 3 5.9 3 7v10c0 1.1.9 1.99 2 1.99L16 19c.67 0 1.27-.33 1.63-.84L22 12l-4.37-6.16zM16 17H5V7h11l3.55 5L16 17z'),
+ notes:ico('M14 17H4v2h10v-2zm6-8H4v2h16V9zM4 15h16v-2H4v2zM4 5v2h16V5H4z'),
+ box:ico('M19 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm-9 14-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z'),
+ check:ico('M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z'),
+ del:ico('M16 9v10H8V9h8m-1.5-6h-5l-1 1H5v2h14V4h-3.5l-1-1zM18 7H6v12c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7z'),
+ copy:ico('M16 1H4c-1.1 0-2 .9-2 2v14h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z'),
+ cloud:ico('M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM10 17l-3.5-3.5 1.41-1.41L10 14.17 15.18 9l1.41 1.41L10 17z'),
+ off:ico('M19.35 10.04A7.49 7.49 0 0 0 12 4c-1.48 0-2.85.43-4.01 1.17l1.46 1.46A5.497 5.497 0 0 1 17.5 11.5v.5H19c1.66 0 3 1.34 3 3 0 1.13-.64 2.11-1.56 2.62l1.45 1.45C23.16 18.16 24 16.68 24 15c0-2.64-2.05-4.78-4.65-4.96zM3 5.27l2.75 2.74C2.56 8.15 0 10.77 0 14c0 3.31 2.69 6 6 6h11.73l2 2L21 20.73 4.27 4 3 5.27zM7.73 10l8 8H6c-2.21 0-4-1.79-4-4s1.79-4 4-4h1.73z'),
+ sync:ico('M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46A7.93 7.93 0 0 0 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74A7.93 7.93 0 0 0 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z'),
+ phone:ico('M17 1.01 7 1c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-1.99-2-1.99zM17 19H7V5h10v14z'),
+ upload:ico('M19.35 10.04A7.49 7.49 0 0 0 12 4C9.11 4 6.6 5.64 5.35 8.04A5.994 5.994 0 0 0 0 14c0 3.31 2.69 6 6 6h13c2.76 0 5-2.24 5-5 0-2.64-2.05-4.78-4.65-4.96zM14 13v4h-4v-4H7l5-5 5 5h-3z'),
+ table:ico('M3 3v18h18V3H3zm8 16H5v-6h6v6zm0-8H5V5h6v6zm8 8h-6v-6h6v6zm0-8h-6V5h6v6z'),
+ sweep:ico('M5 13h14v-2H5v2zm-2 4h14v-2H3v2zM7 7v2h14V7H7z'),
+ folder:ico('M9.17 6l2 2H20v10H4V6h5.17M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z'),
+ sort:ico('M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z'),
+ link:ico('M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z')
+};
+$$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',I[el.dataset.i]));
+const autosize=el=>{if(!el)return;el.style.height='auto';el.style.height=el.scrollHeight+'px'};
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}}};
+
+/* ---------- gegevens ---------- */
+const DRE=/^\d{4}-\d{2}-\d{2}$/, TRE=/^\d{2}:\d{2}$/;
+function norm(v,id){
+ return {id,kind:v.kind==='project'?'project':'',title:String(v.title??'').slice(0,300),date:DRE.test(v.date)?v.date:'',time:TRE.test(v.time)?v.time:'',done:!!v.done,doneAt:+v.doneAt||0,
+  prio:[0,1,2,3].includes(+v.prio)?+v.prio:0,list:String(v.list??'').slice(0,40),notes:String(v.notes??'').slice(0,5000),repeat:has(REP,v.repeat)?v.repeat:'',
+  subs:Array.isArray(v.subs)?v.subs.filter(s=>s&&typeof s==='object').slice(0,100).map((s,i)=>({id:String(s.id||'s'+i),t:String(s.t??'').slice(0,160),d:!!s.d})):[],
+  created:+v.created||0,updated:+v.updated||0};
+}
+const mk=o=>norm({created:Date.now(),...o},newId());
+const plain=t=>{const {id,...r}=t;return {...r,subs:t.subs.map(s=>({...s}))}};
+const copyOf=t=>norm(plain(t),t.id);
+const isP=t=>t.kind==='project';
+
+const S={tasks:new Map(),tab:'taken',open:null,calOpen:false,q:null,loaded:false,slow:false,failed:false,day:today(),agDay:today(),sync:'wait'};
+const CALM={};
+let MODE='wait', B=null, SHEET='';
+// In het startpakket (je eigen GitHub-pagina) praat de app via internet met je Apps Script.
+const PAKKET=!!document.querySelector('meta[name="takenlijst-pakket"]'), KOP='takenlijst.koppeling', INSTW='takenlijst.installWeg';
+let API=null, INSTALL=null;
+const KEY='takenlijst.v1', GC='takenlijst.google.cache', GO='takenlijst.google.outbox', NOTE='takenlijst.localnote';
+
+/* ---------- opslaan ---------- */
+const outbox=new Map(), dirty=new Map();
+let sending=false, fails=0, retryT=0, gen=0, cacheT=0;
+function save(t,delay=0){
+ t.updated=Date.now(); S.tasks.set(t.id,t); clearTimeout(dirty.get(t.id));
+ if(delay) dirty.set(t.id,setTimeout(()=>{dirty.delete(t.id);queue(t.id)},delay));
+ else {dirty.delete(t.id);queue(t.id)}
+ render();
+}
+function remove(id){ clearTimeout(dirty.get(id)); dirty.delete(id); S.tasks.delete(id); if(S.open===id) S.open=null; queue(id); render() }
+function flushDirty(id){ for(const [k,tm] of [...dirty]) if(!id||k===id){ clearTimeout(tm); dirty.delete(k); queue(k) } }
+function queue(id){
+ const t=S.tasks.get(id);
+ if(MODE==='local'){ if(!ls.set(KEY,JSON.stringify([...S.tasks.values()]))) snack('Opslaan in deze browser lukt niet.'); return }
+ outbox.set(id,{t:t?plain(t):null}); keepLocal(); kick();
+}
+function keepLocal(){
+ if(MODE!=='google') return;
+ ls.set(GO,JSON.stringify([...outbox].map(([id,j])=>[id,j.t])));
+ clearTimeout(cacheT); cacheT=setTimeout(()=>ls.set(GC,JSON.stringify([...S.tasks.values()])),400);
+}
+async function kick(){
+ if(sending||!B||!outbox.size) return;
+ sending=true; const spin=setTimeout(()=>sending&&setSync('saving'),400);
+ const batch=[...outbox];
+ try{
+  const res=await B.write(batch.map(([id,j])=>({id,t:j.t})));
+  for(const [id,j] of batch) if(outbox.get(id)===j) outbox.delete(id);
+  gen++; fails=0; sending=false; clearTimeout(spin); keepLocal();
+  if(res) applyRemote(res);
+  if(outbox.size) kick(); else setSync('ok');
+ }catch(e){
+  sending=false; clearTimeout(spin); fails++; setSync('err');
+  const c=e?.code, hard=c==='quota_exceeded'||c==='invalid_argument'||c==='sleutel';
+  if(fails===1||hard) snack(c==='quota_exceeded'?'De opslag is vol. Wis afgeronde taken om ruimte te maken.':c==='invalid_argument'?'Opslaan lukt niet: je hebt geen schrijfrechten op deze pagina.':c==='sleutel'?'Opslaan lukt niet: de sleutel klopt niet meer.':'Opslaan lukt even niet. De app probeert het vanzelf opnieuw.');
+  if(!hard){ clearTimeout(retryT); retryT=setTimeout(kick,Math.min(60000,3000*2**Math.min(fails,5))) }
+ }
+}
+function applyRemote(arr){
+ const m=new Map();
+ for(const v of arr) if(v&&typeof v==='object'&&v.id) m.set(String(v.id),norm(v,String(v.id)));
+ for(const id of new Set([...dirty.keys(),...outbox.keys()])){ const t=S.tasks.get(id); if(t) m.set(id,t); else m.delete(id) }
+ S.tasks=m; S.loaded=true; S.slow=false; S.failed=false; clearTimeout(loadTimer);
+ if(S.open&&!m.has(S.open)) S.open=null;
+ keepLocal(); render();
+}
+function syncText(){
+ const s=S.sync;
+ if(s==='local') return 'Alleen opgeslagen in deze browser op dit apparaat';
+ if(s==='err') return 'Opslaan lukt even niet. De app probeert het vanzelf opnieuw.';
+ if(s==='saving') return 'Bezig met opslaan…';
+ if(s==='wait') return 'Verbinden…';
+ return MODE==='google'?'Opgeslagen in je Google Spreadsheet':'Opgeslagen in je account en bijgewerkt op al je apparaten';
+}
+function setSync(s){
+ S.sync=s; const b=$('#syncBtn');
+ b.innerHTML=s==='ok'?I.cloud:s==='err'?I.off:s==='local'?I.phone:I.sync;
+ b.classList.toggle('spin',s==='wait'||s==='saving'); b.classList.toggle('err',s==='err');
+ b.title=syncText(); b.setAttribute('aria-label',syncText());
+}
+
+/* ---------- datums ---------- */
+const QD=[['0','Vandaag'],['1','Morgen'],['we','Weekend'],['mon','Volgende week'],['none','Geen datum']];
+const QP=[['none','Geen deadline'],['m1','Over 1 maand'],['m3','Over 3 maanden'],['ye','Eind van het jaar']];
+function addMonths(n){ const d=new Date(), day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+n); d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())); return ymd(d) }
+const qd=k=>k==='none'?'':k==='mon'?nextMon():k==='we'?weekend():k==='m1'?addMonths(1):k==='m3'?addMonths(3):k==='ye'?new Date().getFullYear()+'-12-31':addDays(today(),+k);
+function step(s,r){
+ const d=pd(s);
+ if(r==='day') d.setDate(d.getDate()+1);
+ else if(r==='workday'){ do d.setDate(d.getDate()+1); while(d.getDay()===0||d.getDay()===6) }
+ else if(r==='week') d.setDate(d.getDate()+7);
+ else if(r==='month'){ const day=d.getDate(); d.setDate(1); d.setMonth(d.getMonth()+1); d.setDate(Math.min(day,new Date(d.getFullYear(),d.getMonth()+1,0).getDate())) }
+ else if(r==='year'){ const m=d.getMonth(); d.setFullYear(d.getFullYear()+1); if(d.getMonth()!==m) d.setDate(0) }
+ return ymd(d);
+}
+function nextDate(t){ let s=step(t.date||today(),t.repeat), i=0; while(s<today()&&i++<800) s=step(s,t.repeat); return s }
+const groupOf=t=>{ if(!t.date) return 'none'; const n=diff(t.date); return n<0?'late':n===0?'today':n===1?'tom':n<=7?'week':'later' };
+const GROUPS=[['late','Te laat'],['today','Vandaag'],['tom','Morgen'],['week','Komende 7 dagen'],['later','Later'],['none','Zonder datum']];
+const cmp=(a,b)=>(a.date||'9999').localeCompare(b.date||'9999')||(a.time||'99').localeCompare(b.time||'99')||b.prio-a.prio||a.created-b.created;
+
+/* sorteren: per tabblad op datum of naam, oplopend (1) of aflopend (-1); onthouden op dit apparaat */
+const SK='takenlijst.sort';
+const SORT=(()=>{ const d={taken:{k:'date',d:1},projecten:{k:'date',d:1}};
+ try{ const v=JSON.parse(ls.get(SK)||'{}'); for(const tab in d){ const o=v&&v[tab]; if(o&&['date','name'].includes(o.k)&&[1,-1].includes(o.d)) d[tab]={k:o.k,d:o.d} } }catch(e){}
+ return d })();
+const byName=(a,b)=>(a.title||'').localeCompare(b.title||'','nl',{sensitivity:'base',numeric:true})||cmp(a,b);
+const sorted=(arr,o)=>{ const f=o.k==='name'?byName:cmp; return arr.sort((a,b)=>o.d*f(a,b)) };
+const sortLabel=o=>o.k==='name'?(o.d>0?'Naam: A → Z':'Naam: Z → A'):(o.d>0?'Datum: vroegste eerst':'Datum: laatste eerst');
+
+/* datum herkennen in de titel: "tandarts morgen 9:00", "vrijdag", "12 dec 14u" */
+const NUMW={een:1,twee:2,drie:3,vier:4,vijf:5,zes:6,zeven:7,acht:8,negen:9,tien:10};
+const MON={januari:0,jan:0,februari:1,feb:1,maart:2,mrt:2,april:3,apr:3,mei:4,juni:5,jun:5,juli:6,jul:6,augustus:7,aug:7,september:8,sept:8,sep:8,oktober:9,okt:9,november:10,nov:10,december:11,dec:11};
+const END='(?=[\\s,.!?;:)]|$)', PRE='\\s(?:(?:op|voor|tegen|uiterlijk|vanaf)\\s+)?';
+const rx=(s)=>new RegExp(s,'i');
+const RX={
+ t1:rx('\\s(?:om\\s+)?([01]?\\d|2[0-3]):([0-5]\\d)(?:\\s*uur)?'+END),
+ t2:rx('\\som\\s+([01]?\\d|2[0-3])(?:[.u]([0-5]\\d)|\\s*uur|u)?'+END),
+ t3:rx('\\s([01]?\\d|2[0-3])u([0-5]\\d)?'+END),
+ t4:rx('\\s([01]?\\d|2[0-3])\\.([0-5]\\d)(?:\\s*uur)?'+END),
+ d0:rx(PRE+'(?:vandaag|vanavond|vanmiddag|vanochtend|vanmorgen|vannacht)'+END),
+ d2:rx(PRE+'overmorgen'+END),
+ d1:rx(PRE+'morgen(?:ochtend|middag|avond)?'+END),
+ nw:rx(PRE+'(?:volgende|komende)\\s+week'+END),
+ nm:rx(PRE+'(?:volgende|komende)\\s+maand'+END),
+ we:rx(PRE+'(?:(dit|het|komend|volgend)\\s+)?weekend'+END),
+ ov:rx('\\sover\\s+(\\d{1,3}|'+Object.keys(NUMW).join('|')+')\\s+(dagen|dag|weken|week|maanden|maand)'+END),
+ wd:rx(PRE+'(?:(volgende|komende|aanstaande|a\\.s\\.)\\s+)?(maandag|dinsdag|woensdag|donderdag|vrijdag|zaterdag|zondag)(?:ochtend|middag|avond)?'+END),
+ dm:rx(PRE+'(\\d{1,2})\\s+('+Object.keys(MON).sort((a,b)=>b.length-a.length).join('|')+')\\.?(?:\\s+(\\d{4}))?'+END),
+ dn:rx(PRE+'(\\d{1,2})-(\\d{1,2})(?:-(\\d{4}|\\d{2}))?'+END),
+ ds:rx(PRE+'(\\d{1,2})/(\\d{1,2})/(\\d{4}|\\d{2})'+END)
+};
+function parseNL(raw){
+ if(!raw||raw.length>300) return null;
+ let s=' '+raw.replace(/\s+/g,' ')+' ';
+ const T=today(), dow=new Date().getDay(), Y=new Date().getFullYear();
+ const take=(re,fn)=>{ const m=re.exec(s); if(!m) return ''; const v=fn(m); if(!v) return ''; s=s.slice(0,m.index)+' '+s.slice(m.index+m[0].length); return v };
+ const hm=(h,mi)=>{h=+h;mi=+(mi||0);return h<24&&mi<60?pad(h)+':'+pad(mi):''};
+ const md=(y,mo,d,fixed)=>{ if(mo<0||mo>11) return ''; const dt=new Date(y,mo,d); if(dt.getMonth()!==mo) return ''; let r=ymd(dt); if(!fixed&&r<T){dt.setFullYear(y+1);r=ymd(dt)} return r };
+ const yr=v=>v.length===2?2000+ +v:+v;
+ const time=take(RX.t1,m=>hm(m[1],m[2]))||take(RX.t2,m=>hm(m[1],m[2]))||take(RX.t3,m=>hm(m[1],m[2]))||take(RX.t4,m=>hm(m[1],m[2]));
+ const date=take(RX.d0,()=>T)||take(RX.d2,()=>addDays(T,2))||take(RX.d1,()=>addDays(T,1))||take(RX.nw,nextMon)
+  ||take(RX.nm,()=>{const d=new Date();return ymd(new Date(d.getFullYear(),d.getMonth()+1,1))})
+  ||take(RX.we,m=>/volgend/i.test(m[1]||'')?addDays(weekend(),7):weekend())
+  ||take(RX.ov,m=>{const n=NUMW[m[1].toLowerCase()]||+m[1]; if(!n) return ''; const u=m[2].toLowerCase(); if(u.startsWith('dag')) return addDays(T,n); if(u.startsWith('we')) return addDays(T,7*n); return addMonths(n)})
+  ||take(RX.wd,m=>{const i=WDL.indexOf(m[2].toLowerCase()); let k=(i-dow+7)%7; const q=(m[1]||'').toLowerCase();
+    if(q==='volgende'){ if((i+6)%7>(dow+6)%7) k+=7; else if(k===0) k=7 } else if(q&&k===0) k=7; return addDays(T,k)})
+  ||take(RX.dm,m=>md(m[3]?+m[3]:Y,MON[m[2].toLowerCase()],+m[1],!!m[3]))
+  ||take(RX.dn,m=>md(m[3]?yr(m[3]):Y,+m[2]-1,+m[1],!!m[3]))
+  ||take(RX.ds,m=>md(yr(m[3]),+m[2]-1,+m[1],true));
+ if(!time&&!date) return null;
+ const title=s.replace(/\s+/g,' ').trim().replace(/^[,;:–-]+\s*|\s*[,;:–-]+$/g,'').trim();
+ return title?{title,date,time}:null;
+}
+
+/* ---------- weergave ---------- */
+function node(h){ const tp=document.createElement('template'); tp.innerHTML=h.trim(); return tp.content.firstElementChild }
+const it=(k,html)=>({k,sig:html,html:html.replace(/^<([a-z0-9]+)/i,`<$1 data-k="${esc(k)}"`)});
+function patch(box,items){
+ const old=new Map(); for(const el of box.children) old.set(el.dataset.k,el);
+ const keys=new Set(items.map(x=>x.k));
+ for(const [k,el] of old) if(!keys.has(k)) el.remove();
+ items.forEach((x,i)=>{
+  let el=old.get(x.k);
+  if(el&&el._sig!==x.sig){
+   if(!(x.upd&&el.classList.contains('open')&&x.upd(el)!==false)){ const n=node(typeof x.html==='function'?x.html():x.html); el.replaceWith(n); el=n; x.after?.(n) }
+   el._sig=x.sig;
+  }
+  if(!el){ el=node(typeof x.html==='function'?x.html():x.html); el._sig=x.sig; x.after?.(el) }
+  if(box.children[i]!==el) box.insertBefore(el,box.children[i]||null);
+ });
+}
+function keep(box,fn){
+ const a=document.activeElement, k=a&&box.contains(a)?a.dataset.fk:null;
+ fn(); if(k) $(`[data-fk="${CSS.escape(k)}"]`,box)?.focus({preventScroll:true});
+}
+function ensureView(v,html){ const w=$('#view'); if(w.dataset.v!==v){ w.innerHTML=html; w.dataset.v=v } }
+
+function progHTML(t){
+ if(!isP(t)||!t.subs.length) return '';
+ const n=t.subs.length, d=t.subs.filter(s=>s.d).length;
+ return `<div class="prog"><span class="bar" role="progressbar" aria-label="Voortgang" aria-valuemin="0" aria-valuemax="${n}" aria-valuenow="${d}"><i style="width:${Math.round(d/n*100)}%"></i></span>${d} van ${n} ${n===1?'stap':'stappen'}</div>`;
+}
+function metaHTML(t,ctx){
+ const m=[], n=t.date?diff(t.date):null, p=isP(t);
+ if(p&&ctx!=='proj') m.push(`<span class="mi">${I.folder}Project</span>`);
+ let txt='';
+ if(t.date&&!(ctx==='today'&&n===0)&&!(ctx==='tom'&&n===1)&&ctx!=='day') txt=dayName(t.date);
+ if(t.time) txt+=(txt?' · ':'')+t.time;
+ if(txt) m.push(`<span class="mi d${!t.done&&n!==null&&n<0?' late':!t.done&&n===0?' tod':''}">${t.time?I.clock:I.cal}${esc(txt)}</span>`);
+ if(t.repeat) m.push(`<span class="mi">${I.rep}${REP[t.repeat]}</span>`);
+ if(t.prio) m.push(`<span class="mi fl">${I.flag}${PRIO[t.prio]}</span>`);
+ if(t.list.trim()) m.push(`<span class="mi">${I.label}${esc(t.list)}</span>`);
+ if(t.subs.length&&!p) m.push(`<span class="mi">${I.box}${t.subs.filter(s=>s.d).length}/${t.subs.length}</span>`);
+ if(t.notes.trim()) m.push(`<span class="mi" title="Heeft notities">${I.notes}Notitie</span>`);
+ return `<div class="mw"><div class="meta">${m.join('')}</div>${progHTML(t)}</div>`;
+}
+const swHTML=t=>`<button type="button" class="sw" role="switch" aria-checked="${t.done}" data-a="done" aria-label="Afgerond: ${esc(t.title||'Zonder titel')}" title="${t.done?'Terugzetten':'Afronden'}"><span class="tr"><span class="th">${I.check}</span></span></button>`;
+function dateChips(sel,act,withCal,proj){
+ const seen=new Set(), out=[];
+ for(const [k,l] of proj?QP:QD){ const v=qd(k); if(seen.has(v)) continue; seen.add(v); out.push(`<button type="button" class="chip" data-a="${act}" data-v="${k}" data-fk="${act}:${k}" aria-pressed="${v===sel}">${l}</button>`) }
+ if(withCal){ const c=!!sel&&!seen.has(sel); out.push(`<button type="button" class="chip" data-a="dcal" data-fk="dcal" aria-pressed="${c}" aria-expanded="${S.calOpen}">${I.cal}${c?esc(shortDate(sel)):'Kies datum'}</button>`) }
+ return out.join('');
+}
+const prioChips=p=>PRIO.map((l,k)=>`<button type="button" class="chip p${k}" data-a="prio" data-v="${k}" data-fk="p:${k}" aria-pressed="${p===k}">${k?'<i class="dot"></i>':''}${l}</button>`).join('');
+const subsHTML=t=>{ const w=isP(t)?'Stap':'Subtaak'; return t.subs.map(s=>`<li class="sbi${s.d?' dn':''}" data-sid="${esc(s.id)}"><button type="button" class="cb" role="checkbox" aria-checked="${s.d}" data-a="stog" data-fk="s:${esc(s.id)}" aria-label="${w} afvinken"><span>${I.check}</span></button><input class="st" value="${esc(s.t)}" maxlength="160" aria-label="${w}"><button type="button" class="ib" data-a="sdel" aria-label="${w} verwijderen">${I.x}</button></li>`).join('') };
+const kindChips=t=>[['','Taak',I.list],['project','Project',I.folder]].map(([k,l,ic])=>`<button type="button" class="chip" data-a="kind" data-v="${k}" data-fk="k:${k}" aria-pressed="${t.kind===k}">${ic}${l}</button>`).join('');
+const stamp=t=>(t.created?'Aangemaakt '+F.stamp.format(t.created):'')+(t.done&&t.doneAt?' · afgerond '+F.stamp.format(t.doneAt):'');
+function exHTML(t){
+ const p=isP(t);
+ return `<div class="ex">
+ <div class="r">${I.cal}<div><div class="rl">${p?'Deadline':'Datum'} <b data-dl>${t.date?'· '+esc(longDate(t.date)):''}</b></div><div class="chips" data-dchips>${dateChips(t.date,'dq',true,p)}</div><div data-calbox>${S.calOpen?`<div class="cal" data-key="card">${calHTML('card',t.date)}</div>`:''}</div></div></div>
+ ${p?'':`<div class="r">${I.clock}<div><div class="rl">Tijd</div><div class="inl"><input class="fld tm" type="time" data-f="time" value="${esc(t.time)}" aria-label="Tijd"><button type="button" class="tb" data-a="notime"${t.time?'':' hidden'}>Geen tijd</button></div></div></div>
+ <div class="r">${I.rep}<div><div class="rl">Herhalen</div><select class="fld" data-f="repeat" aria-label="Herhalen">${Object.entries(REP).map(([k,v])=>`<option value="${k}"${k===t.repeat?' selected':''}>${v}</option>`).join('')}</select></div></div>`}
+ ${p?`<div class="r">${I.box}<div><div class="rl">Stappen</div><ul class="subs">${subsHTML(t)}</ul><form class="sadd" data-sadd><input class="fld" maxlength="160" placeholder="Stap toevoegen" aria-label="Nieuwe stap" enterkeyhint="done"><button class="ib" aria-label="Stap toevoegen">${I.add}</button></form></div></div>`:''}
+ <div class="r">${I.flag}<div><div class="rl">Prioriteit</div><div class="chips" data-pchips>${prioChips(t.prio)}</div></div></div>
+ <div class="r">${I.label}<div><div class="rl">Lijst</div><input class="fld" data-f="list" list="lists" maxlength="40" value="${esc(t.list)}" placeholder="Bijv. Werk of Thuis" aria-label="Lijst"></div></div>
+ <div class="r">${I.notes}<div><div class="rl">Notities</div><textarea class="fld" data-f="notes" rows="3" maxlength="5000" placeholder="${p?'Doel, ideeën, links…':'Details, adressen, links…'}" aria-label="Notities">${esc(t.notes)}</textarea></div></div>
+ ${p?'':`<div class="r">${I.box}<div><div class="rl">Subtaken</div><ul class="subs">${subsHTML(t)}</ul><form class="sadd" data-sadd><input class="fld" maxlength="160" placeholder="Subtaak toevoegen" aria-label="Nieuwe subtaak" enterkeyhint="done"><button class="ib" aria-label="Subtaak toevoegen">${I.add}</button></form></div></div>`}
+ <div class="r">${I.folder}<div><div class="rl">Soort</div><div class="chips">${kindChips(t)}</div></div></div>
+ <div class="fa"><button type="button" class="tb red" data-a="del">${I.del}Verwijderen</button><button type="button" class="tb" data-a="dup">${I.copy}Dupliceren</button><span class="sp"></span><button type="button" class="tb" data-a="card">${I.up}Sluiten</button></div>
+ <p class="stamp" data-stamp>${esc(stamp(t))}</p>
+</div>`;
+}
+function cardHTML(t,ctx){
+ const o=S.open===t.id;
+ return `<div class="card p${t.prio}${t.done?' done':''}${o?' open':''}" data-k="c:${esc(t.id)}" data-id="${esc(t.id)}" data-kind="${t.kind}"><div class="ch" data-a="card">${o
+  ?`<div class="tx"><textarea class="tti" data-f="title" rows="1" maxlength="300" placeholder="Titel" aria-label="Titel">${esc(t.title)}</textarea>${metaHTML(t,ctx)}</div>`
+  :`<button type="button" class="tx" data-a="card" aria-expanded="false"><div class="tt">${esc(t.title||'Zonder titel')}</div>${metaHTML(t,ctx)}</button>`}${swHTML(t)}</div>${o?exHTML(t):''}</div>`;
+}
+function updCard(el,t,ctx){
+ if(el.dataset.kind!==t.kind) return false;
+ el.className=`card p${t.prio}${t.done?' done':''} open`;
+ $('.mw',el).outerHTML=metaHTML(t,ctx);
+ const sw=$('.sw',el); sw.setAttribute('aria-checked',t.done); sw.title=t.done?'Terugzetten':'Afronden';
+ const set=(sel,v)=>{const f=$(sel,el); if(f&&document.activeElement!==f&&f.value!==v){f.value=v;if(f.tagName==='TEXTAREA')autosize(f)}};
+ set('[data-f=title]',t.title); set('[data-f=time]',t.time); set('[data-f=repeat]',t.repeat); set('[data-f=list]',t.list); set('[data-f=notes]',t.notes);
+ const nt=$('[data-a=notime]',el); if(nt) nt.hidden=!t.time;
+ $('[data-dl]',el).textContent=t.date?'· '+longDate(t.date):'';
+ keep(el,()=>{
+  $('[data-dchips]',el).innerHTML=dateChips(t.date,'dq',true,isP(t));
+  $('[data-pchips]',el).innerHTML=prioChips(t.prio);
+  $('[data-calbox]',el).innerHTML=S.calOpen?`<div class="cal" data-key="card">${calHTML('card',t.date)}</div>`:'';
+  const ul=$('.subs',el), ae=document.activeElement; if(!(ul.contains(ae)&&ae.matches('input'))) ul.innerHTML=subsHTML(t);
+ });
+ $('[data-stamp]',el).textContent=stamp(t);
+}
+const autoCard=el=>{ if(el.classList.contains('open')) $$('textarea',el).forEach(autosize) };
+function cardItem(t,ctx){
+ const o=S.open===t.id;
+ return {k:'c:'+t.id,sig:JSON.stringify([t,ctx,o,o&&S.calOpen,o&&CALM.card,S.day]),html:()=>cardHTML(t,ctx),upd:o?el=>updCard(el,t,ctx):null,after:autoCard};
+}
+const PIC=`<svg viewBox="0 0 168 104" aria-hidden="true"><rect x="6" y="8" width="156" height="40" rx="16" fill="#e4e9f5"/><rect x="22" y="20" width="74" height="7" rx="3.5" fill="#b8c3df"/><rect x="22" y="32" width="42" height="5" rx="2.5" fill="#cbd3e8"/><rect x="118" y="17" width="32" height="22" rx="11" fill="#0b57d0"/><circle cx="139" cy="28" r="8" fill="#fff"/><rect x="6" y="56" width="156" height="40" rx="16" fill="#f0f3fa"/><rect x="22" y="68" width="60" height="7" rx="3.5" fill="#cbd3e8"/><rect x="22" y="80" width="36" height="5" rx="2.5" fill="#dde3f1"/><rect x="118" y="65" width="32" height="22" rx="11" fill="#e2e4ec" stroke="#8a90a2" stroke-width="2"/><circle cx="128" cy="76" r="5" fill="#8a90a2"/></svg>`;
+const emptyHTML=(h,p,btns='')=>`<div class="empty">${PIC}<h3>${h}</h3><p>${p}</p>${btns?`<div class="inl">${btns}</div>`:''}</div>`;
+const skel=()=>it('sk',`<div>${'<div class="sk"></div>'.repeat(4)}</div>`);
+function notReady(L){
+ if(S.failed||S.slow) patch(L,[it('fail',emptyHTML('Je taken zijn nog niet bereikbaar','Controleer je internetverbinding. De app blijft het op de achtergrond proberen.',MODE==='google'?'<button type="button" class="btn" data-a="retry">Opnieuw proberen</button>':''))]);
+ else patch(L,[skel()]);
+}
+
+const sortBar=tab=>{ const o=SORT[tab]; return it('sort:'+tab,`<div class="lbar"><button type="button" class="tb${o.d<0?' desc':''}" data-a="sort" aria-haspopup="menu" aria-expanded="false" aria-label="Sorteren, nu op ${esc(sortLabel(o).toLowerCase())}">${I.sort}${esc(sortLabel(o))}</button></div>`) };
+function renderTaken(){
+ ensureView('taken','<div class="list" id="L"></div>');
+ const L=$('#L'); if(!S.loaded) return notReady(L);
+ const so=SORT.taken, all=[...S.tasks.values()].filter(t=>!isP(t)), open=sorted(all.filter(t=>!t.done),so), items=[];
+ if(MODE==='local'&&ls.get(NOTE)!=='1') items.push(it('note',`<div class="note">${I.phone}<p>Deze versie bewaart je taken alleen in deze browser. Wil je ze op al je apparaten? Gebruik dan de link uit je Google Drive of van Claude.</p><button type="button" class="tb" data-a="note">Begrepen</button></div>`));
+ if(PAKKET&&INSTALL&&ls.get(INSTW)!=='1') items.push(it('inst',`<div class="note blue">${I.phone}<p>Zet de Takenlijst als app op je startscherm. Dan opent hij schermvullend, met een eigen icoon.</p><button type="button" class="tb" data-a="instweg">Niet nu</button><button type="button" class="tb" data-a="inst">Installeren</button></div>`));
+ if(open.length>1) items.push(sortBar('taken'));
+ if(so.k==='name'){
+  if(open.length) items.push(it('h:all',`<h2 class="gh">Alle taken<span class="n">${open.length}</span></h2>`));
+  open.forEach(t=>items.push(cardItem(t,'all')));
+ } else for(const [k,label] of so.d>0?GROUPS:[...GROUPS.slice(0,5).reverse(),GROUPS[5]]){
+  const g=open.filter(t=>groupOf(t)===k); if(!g.length) continue;
+  const sub=k==='today'?`<small>${esc(shortDate(S.day))}</small>`:k==='tom'?`<small>${esc(shortDate(addDays(S.day,1)))}</small>`:'';
+  items.push(it('h:'+k,`<h2 class="gh${k==='late'?' late':''}">${label}${sub}<span class="n">${g.length}</span>${k==='late'?'<button type="button" class="tb" data-a="late">Naar vandaag</button>':''}</h2>`));
+  g.forEach(t=>items.push(cardItem(t,k)));
+ }
+ if(!open.length) items.push(all.length
+  ?it('e:done',emptyHTML('Alles is afgerond','Er staat niets meer open. Goed bezig! Tik op de plusknop als er iets nieuws bij komt.'))
+  :it('e:none',emptyHTML('Nog geen taken','Tik op de plusknop om je eerste taak toe te voegen. Je kunt de datum gewoon meetypen, zoals ‘morgen’ of ‘vrijdag 14:00’.','<button type="button" class="btn" data-a="new">Taak toevoegen</button>'+(S.tasks.size?'':'<button type="button" class="tb" data-a="sample">Voorbeelden laden</button>'))));
+ patch(L,items);
+}
+function renderProjecten(){
+ ensureView('projecten','<div class="list" id="L"></div>');
+ const L=$('#L'); if(!S.loaded) return notReady(L);
+ const so=SORT.projecten, ps=sorted([...S.tasks.values()].filter(t=>isP(t)&&!t.done),so), items=[];
+ if(!ps.length){ patch(L,[it('e:p',emptyHTML('Nog geen projecten','Projecten zijn voor de lange baan, met of zonder deadline. Deel ze op in stappen en zie hoe ver je bent.','<button type="button" class="btn" data-a="new">Project toevoegen</button>'))]); return }
+ if(ps.length>1) items.push(sortBar('projecten'));
+ if(so.k==='name'){
+  items.push(it('h:pa',`<h2 class="gh">Alle projecten<span class="n">${ps.length}</span></h2>`));
+  ps.forEach(t=>items.push(cardItem(t,'proj')));
+ } else for(const [k,label,f] of [['pd','Met deadline',t=>!!t.date],['pn','Zonder deadline',t=>!t.date]]){
+  const g=ps.filter(f); if(!g.length) continue;
+  items.push(it('h:'+k,`<h2 class="gh">${label}<span class="n">${g.length}</span></h2>`));
+  g.forEach(t=>items.push(cardItem(t,'proj')));
+ }
+ patch(L,items);
+}
+function renderKlaar(){
+ ensureView('klaar','<div class="list" id="L"></div>');
+ const L=$('#L'); if(!S.loaded) return notReady(L);
+ const done=[...S.tasks.values()].filter(t=>t.done).sort((a,b)=>(b.doneAt||b.updated)-(a.doneAt||a.updated)), items=[];
+ if(!done.length){ patch(L,[it('e:k',emptyHTML('Nog niets afgerond','Zet het schuifje bij een taak aan, dan komt hij hier te staan.'))]); return }
+ let last='';
+ done.forEach((t,i)=>{
+  const d=ymd(new Date(t.doneAt||t.updated||Date.now()));
+  if(d!==last){ last=d; const n=diff(d); items.push(it('h:'+d,`<h2 class="gh">${n===0?'Vandaag afgerond':n===-1?'Gisteren afgerond':esc(shortDate(d))}${i===0?`<button type="button" class="tb red" data-a="clear">${I.sweep}Alles wissen</button>`:''}</h2>`)) }
+  items.push(cardItem(t,'done'));
+ });
+ patch(L,items);
+}
+function calHTML(key,sel,dots){
+ const m=CALM[key]||(CALM[key]=(sel||today()).slice(0,7));
+ const [y,mo]=m.split('-').map(Number), first=new Date(y,mo-1,1), off=(first.getDay()+6)%7, n=new Date(y,mo,0).getDate(), T=today();
+ const cnt={};
+ if(dots) for(const t of S.tasks.values()) if(!t.done&&t.date&&t.date.startsWith(m)){ const c=cnt[t.date]||(cnt[t.date]={n:0}); c.n++ }
+ let h=`<div class="calh"><b>${esc(cap(F.month.format(first)))}</b><span><button type="button" class="ib" data-cal="-1" data-fk="cal:-1" aria-label="Vorige maand">${I.left}</button><button type="button" class="ib" data-cal="1" data-fk="cal:1" aria-label="Volgende maand">${I.right}</button></span></div><div class="calg">${['ma','di','wo','do','vr','za','zo'].map(w=>`<span class="wd">${w}</span>`).join('')}${'<span></span>'.repeat(off)}`;
+ for(let d=1;d<=n;d++){
+  const s=m+'-'+pad(d), c=cnt[s];
+  h+=`<button type="button" class="dy${s===T?' td':''}${s<T?' past':''}" data-d="${s}" data-fk="d:${s}" aria-pressed="${s===sel}" aria-label="${esc(longDate(s))}${c?`, ${c.n} ${c.n===1?'taak':'taken'}`:''}"><span>${d}</span>${c?`<i class="${s<T?'late':''}">${'<b></b>'.repeat(Math.min(3,c.n))}</i>`:''}</button>`;
+ }
+ return h+'</div>';
+}
+function renderAgenda(){
+ ensureView('agenda','<div class="ag"><div class="agc"><div class="cal" data-key="ag" id="agCal"></div><div class="agf" id="agF"><button type="button" class="tb" data-a="agtoday">Naar vandaag</button></div></div><div class="list" id="L"></div></div>');
+ const box=$('#agCal'); keep(box,()=>box.innerHTML=calHTML('ag',S.agDay,true));
+ $('#agF').hidden=S.agDay===today()&&CALM.ag===today().slice(0,7);
+ const L=$('#L'); if(!S.loaded) return notReady(L);
+ const day=S.agDay, list=[...S.tasks.values()].filter(t=>t.date===day).sort((a,b)=>a.done-b.done||cmp(a,b));
+ const items=[it('h:ag',`<h2 class="gh">${esc(longDate(day))}${diff(day)===0?'<small>vandaag</small>':''}${list.length?`<span class="n">${list.length}</span>`:''}</h2>`)];
+ if(!list.length) items.push(it('e:ag',emptyHTML('Niets gepland op deze dag','Tik op een andere dag in de kalender, of voeg hier een taak toe.','<button type="button" class="btn" data-a="new">Taak toevoegen</button>')));
+ list.forEach(t=>items.push(cardItem(t,'day')));
+ patch(L,items);
+}
+function renderSearch(){
+ ensureView('search','<div class="list" id="L"></div>');
+ const L=$('#L'), q=S.q.trim().toLowerCase();
+ if(!q){ patch(L,[it('sh','<p class="hintp">Zoek op titel, notities, lijst of subtaak.</p>')]); return }
+ const hit=[...S.tasks.values()].filter(t=>[t.title,t.notes,t.list,...t.subs.map(s=>s.t)].join(' ').toLowerCase().includes(q));
+ const open=hit.filter(t=>!t.done).sort(cmp), done=hit.filter(t=>t.done).sort((a,b)=>b.doneAt-a.doneAt), items=[];
+ if(open.length){ items.push(it('h:so',`<h2 class="gh">Open<span class="n">${open.length}</span></h2>`)); open.forEach(t=>items.push(cardItem(t,'search'))) }
+ if(done.length){ items.push(it('h:sd',`<h2 class="gh">Afgerond<span class="n">${done.length}</span></h2>`)); done.forEach(t=>items.push(cardItem(t,'search'))) }
+ if(!hit.length) items.push(it('e:s',emptyHTML('Niets gevonden',`Geen taken met ‘${esc(S.q.trim())}’.`)));
+ patch(L,items);
+}
+const TITLES={taken:'Taken',projecten:'Projecten',agenda:'Agenda',klaar:'Klaar'};
+function renderChrome(){
+ document.body.dataset.tab=S.tab;
+ $('#h1').textContent=TITLES[S.tab];
+ $$('.nv').forEach(b=>b.dataset.tab===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+ const all=[...S.tasks.values()], undone=all.filter(t=>!t.done), open=undone.filter(t=>!isP(t)), late=open.filter(t=>t.date&&t.date<S.day).length, tod=open.filter(t=>t.date===S.day).length;
+ let sub=esc(cap(F.long.format(new Date())));
+ if(S.loaded) sub+=S.tab==='klaar'?` · ${all.length-undone.length} afgerond`:S.tab==='projecten'?` · ${undone.length-open.length} lopend`:` · ${open.length} open${late?`, <span class="late">${late} te laat</span>`:''}`;
+ $('#sub').innerHTML=sub;
+ const b=$('#bdg'); b.hidden=!S.loaded||!(late+tod); b.textContent=late+tod>99?'99+':late+tod; b.classList.toggle('late',late>0);
+ $('#menuBtn').hidden=!(PAKKET||MODE==='claude'||(MODE==='google'&&SHEET)||all.length>undone.length);
+ const lists=[...new Set(all.map(t=>t.list.trim()).filter(Boolean))].sort((a,c)=>a.localeCompare(c,'nl'));
+ const dl=lists.map(l=>`<option value="${esc(l)}"></option>`).join(''); if($('#lists').innerHTML!==dl) $('#lists').innerHTML=dl;
+}
+function render(){
+ if(today()!==S.day){ S.day=today() }
+ renderChrome();
+ const fl=S.tab==='projecten'&&S.q===null?'Nieuw project':'Nieuwe taak', fb=$('#fab'); if(fb.title!==fl+' (N)'){ fb.title=fl+' (N)'; fb.setAttribute('aria-label',fl) }
+ if(S.q!==null) renderSearch(); else if(S.tab==='projecten') renderProjecten(); else if(S.tab==='agenda') renderAgenda(); else if(S.tab==='klaar') renderKlaar(); else renderTaken();
+}
+
+/* ---------- acties ---------- */
+let snT=0, undoFn=null;
+function snack(msg,undo){
+ $('#snMsg').textContent=msg; undoFn=undo||null; $('#snUndo').hidden=!undo;
+ $('#snack').classList.add('on'); document.body.classList.add('snk');
+ clearTimeout(snT); snT=setTimeout(hideSnack,undo?6000:3500);
+}
+function hideSnack(){ $('#snack').classList.remove('on'); document.body.classList.remove('snk'); undoFn=null }
+$('#snUndo').addEventListener('click',()=>{const f=undoFn; hideSnack(); f&&f()});
+
+const cardEl=id=>$(`.card[data-id="${CSS.escape(id)}"]`);
+const cur=()=>S.tasks.get(S.open);
+const upd=(p,delay=0)=>{const t=cur(); if(t) save({...t,...p},delay)};
+function setDone(id,done,sw){
+ const t=S.tasks.get(id); if(!t||t.done===done) return;
+ const before=copyOf(t);
+ const commit=()=>{
+  const c=S.tasks.get(id); if(!c) return;
+  flushDirty(id);
+  const nt={...c,done,doneAt:done?Date.now():0}; let next=null;
+  if(done&&c.repeat){ next=mk({...plain(c),done:false,doneAt:0,date:nextDate(c),subs:c.subs.map(s=>({...s,d:false}))}); nt.repeat='' }
+  if(S.open===id&&done&&S.tab!=='agenda') S.open=null;
+  save(nt); if(next) save(next);
+  if(done) snack(next?`Afgerond. Volgende keer: ${dayName(next.date).toLowerCase()}`:isP(c)?'Project afgerond':'Taak afgerond',()=>{save(copyOf(before)); if(next) remove(next.id)});
+  else snack(isP(c)?'Teruggezet naar je projecten':'Teruggezet naar je takenlijst',()=>save(copyOf(before)));
+ };
+ const card=sw?.closest('.card');
+ if(done&&card&&(S.tab==='taken'||S.tab==='projecten')&&S.q===null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  sw.setAttribute('aria-checked','true'); card.classList.add('fin');
+  setTimeout(()=>{ card.style.height=card.offsetHeight+'px'; card.style.overflow='hidden'; card.offsetHeight; card.classList.add('gone'); card.style.height='0px'; setTimeout(commit,250) },420);
+ } else commit();
+}
+function del(id){ const t=S.tasks.get(id); if(!t) return; const b=copyOf(t); remove(id); snack('Taak verwijderd',()=>save(copyOf(b))) }
+function dup(id){
+ const t=S.tasks.get(id); if(!t) return; flushDirty(id);
+ const c=mk({...plain(t),title:t.title+' (kopie)',done:false,doneAt:0}); S.open=c.id; S.calOpen=false; save(c);
+ const el=cardEl(c.id); el?.scrollIntoView({block:'nearest',behavior:'smooth'}); snack('Taak gedupliceerd',()=>remove(c.id));
+}
+function clearDone(){
+ const ds=[...S.tasks.values()].filter(t=>t.done); if(!ds.length) return;
+ ds.forEach(t=>{clearTimeout(dirty.get(t.id));dirty.delete(t.id);S.tasks.delete(t.id);queue(t.id)}); S.open=null; render();
+ snack(ds.some(isP)?`${ds.length} afgeronde ${ds.length===1?'project':'taken en projecten'} gewist`:`${ds.length} afgeronde ${ds.length===1?'taak':'taken'} gewist`,()=>ds.forEach(t=>save(copyOf(t))));
+}
+function lateToToday(){
+ const ls_=[...S.tasks.values()].filter(t=>!t.done&&!isP(t)&&t.date&&t.date<today()); if(!ls_.length) return;
+ const T=today(); ls_.forEach(t=>save({...t,date:T}));
+ snack(`${ls_.length} ${ls_.length===1?'taak':'taken'} verplaatst naar vandaag`,()=>ls_.forEach(t=>save(copyOf(t))));
+}
+function addSamples(){
+ const T=today(), now=Date.now();
+ [
+  {title:'Offerte afmaken en versturen',date:T,time:'10:00',prio:3,list:'Werk',notes:'Prijzen nalopen met de nieuwe tarieven van dit jaar.',subs:[['Tarieven controleren',1],['PDF maken'],['Mailen naar klant']]},
+  {title:'Boodschappen doen',date:T,prio:1,list:'Thuis',subs:[['Brood'],['Melk'],['Koffiebonen']]},
+  {title:'Tandarts bellen voor controle',date:addDays(T,-1),prio:2,list:'Thuis'},
+  {title:'Weekplanning maken',date:addDays(T,1),time:'09:00',list:'Werk',repeat:'week'},
+  {title:'Cadeau bestellen voor verjaardag',date:addDays(T,4),prio:2,list:'Thuis'},
+  {title:'Bibliotheekboeken terugbrengen',date:addDays(T,12)},
+  {title:'Ideeën verzamelen voor de zomervakantie',list:'Thuis',notes:'Kamperen in Frankrijk of een stedentrip?'},
+  {kind:'project',title:'Website vernieuwen',date:addMonths(2),prio:2,list:'Werk',notes:'Doel: meer aanvragen via het contactformulier.',subs:[['Teksten schrijven',1],['Foto’s laten maken',1],['Ontwerp kiezen'],['Live zetten']]},
+  {kind:'project',title:'Zolder opruimen',list:'Thuis',subs:[['Dozen halen',1],['Kleding uitzoeken'],['Naar de kringloop brengen']]}
+ ].forEach((o,i)=>save(mk({...o,created:now+i,subs:(o.subs||[]).map(([t,d],j)=>({id:'s'+i+'x'+j,t,d:!!d}))})));
+ snack('Voorbeelden geladen. Verwijder ze gerust als je klaar bent.');
+}
+function setKind(id,kind){
+ const t=S.tasks.get(id); if(!t||t.kind===kind) return;
+ flushDirty(id); const before=copyOf(t), nt={...t,kind};
+ if(kind==='project'){ nt.time=''; nt.repeat='' }
+ if(S.q===null&&(S.tab==='taken'||S.tab==='projecten')){ S.open=null; S.calOpen=false }
+ save(nt);
+ snack(kind==='project'?'Verplaatst naar Projecten':'Verplaatst naar Taken',()=>save(copyOf(before)));
+}
+function toggleCard(id,viaKey){
+ if(S.open===id){ flushDirty(id); S.open=null; S.calOpen=false; render(); $(`.card[data-id="${CSS.escape(id)}"] .tx`)?.focus({preventScroll:true}); return }
+ if(S.open) flushDirty(S.open);
+ S.open=id; S.calOpen=false; render();
+ const el=cardEl(id); if(!el) return;
+ el.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ if(viaKey) $('.tti',el)?.focus();
+}
+function setTab(tab){
+ if(S.open) flushDirty(S.open);
+ S.open=null; S.calOpen=false; S.tab=tab;
+ if(S.q!==null) closeSearch(true);
+ if(tab==='agenda') CALM.ag=S.agDay.slice(0,7);
+ render(); scrollTo(0,0);
+}
+function flash(id){ const el=cardEl(id); if(!el) return; el.classList.add('new'); el.scrollIntoView({block:'nearest',behavior:'smooth'}); setTimeout(()=>el.classList.remove('new'),1900) }
+
+$('#view').addEventListener('click',async e=>{
+ const a=e.target.closest('[data-a]'); if(!a) return;
+ const card=a.closest('.card'), id=card?.dataset.id, act=a.dataset.a;
+ if(act==='card'){ if(e.target.closest('textarea,input,select')) return; toggleCard(id,e.detail===0); return }
+ if(act==='done'){ if(!card.classList.contains('fin')) setDone(id,a.getAttribute('aria-checked')!=='true',a); return }
+ if(act==='dq'){ S.calOpen=false; upd({date:qd(a.dataset.v)}); return }
+ if(act==='dcal'){ S.calOpen=!S.calOpen; if(S.calOpen) CALM.card=(cur()?.date||today()).slice(0,7); render(); return }
+ if(act==='prio'){ upd({prio:+a.dataset.v}); return }
+ if(act==='notime'){ upd({time:''}); return }
+ if(act==='kind') return setKind(id,a.dataset.v);
+ if(act==='sort'){ e.stopPropagation(); return menuFrom===a&&!$('#menu').hidden?closeMenu():openSort(a) }
+ if(act==='del') return del(id);
+ if(act==='dup') return dup(id);
+ if(act==='stog'||act==='sdel'){
+  const t=cur(); if(!t) return; const sid=a.closest('[data-sid]').dataset.sid;
+  if(act==='stog') save({...t,subs:t.subs.map(s=>s.id===sid?{...s,d:!s.d}:s)});
+  else { save({...t,subs:t.subs.filter(s=>s.id!==sid)}); $('.card.open .sadd input')?.focus() }
+  return;
+ }
+ if(act==='clear') return clearDone();
+ if(act==='late') return lateToToday();
+ if(act==='sample') return addSamples();
+ if(act==='new') return openAdd();
+ if(act==='retry'){ S.failed=false; S.slow=false; render(); return pull() }
+ if(act==='agtoday'){ S.agDay=today(); CALM.ag=S.agDay.slice(0,7); render(); return }
+ if(act==='note'){ ls.set(NOTE,'1'); render() }
+ if(act==='instweg'){ ls.set(INSTW,'1'); render() }
+ if(act==='inst'&&INSTALL){ const p=INSTALL; INSTALL=null; render(); try{ await p.prompt() }catch(err){} }
+});
+$('#view').addEventListener('input',e=>{
+ const f=e.target.dataset.f, t=cur();
+ if(e.target.classList.contains('st')&&t){ const sid=e.target.closest('[data-sid]').dataset.sid; save({...t,subs:t.subs.map(s=>s.id===sid?{...s,t:e.target.value}:s)},600); return }
+ if(f==='title'){ autosize(e.target); upd({title:e.target.value.replace(/\n/g,' ')},600) }
+ else if(f==='list') upd({list:e.target.value},600);
+ else if(f==='notes'){ autosize(e.target); upd({notes:e.target.value},700) }
+});
+$('#view').addEventListener('change',e=>{
+ const f=e.target.dataset.f, t=cur(); if(!t) return;
+ if(f==='time') upd({time:TRE.test(e.target.value)?e.target.value:''});
+ else if(f==='repeat') upd({repeat:e.target.value,date:e.target.value&&!t.date?today():t.date});
+});
+$('#view').addEventListener('keydown',e=>{
+ if(e.key!=='Enter') return;
+ if(e.target.dataset.f==='title'){ e.preventDefault(); e.target.blur() }
+ else if(e.target.classList.contains('st')){ e.preventDefault(); $('.card.open .sadd input')?.focus() }
+});
+$('#view').addEventListener('submit',e=>{
+ if(!e.target.matches('[data-sadd]')) return; e.preventDefault();
+ const inp=$('input',e.target), v=inp.value.trim(), t=cur(); if(!v||!t) return;
+ save({...t,subs:[...t.subs,{id:'s'+Date.now().toString(36),t:v,d:false}]}); inp.value=''; inp.focus();
+});
+
+/* kalenders: agenda, kaart en nieuwe taak */
+document.addEventListener('click',e=>{
+ const nav=e.target.closest('[data-cal]'), day=e.target.closest('.dy'); if(!nav&&!day) return;
+ const box=(nav||day).closest('.cal'), key=box?.dataset.key; if(!key) return;
+ if(nav){ const [y,m]=CALM[key].split('-').map(Number); CALM[key]=ymd(new Date(y,m-1+ +nav.dataset.cal,1)).slice(0,7); if(key==='add') return renderAdd(); return render() }
+ const d=day.dataset.d;
+ if(key==='ag'){ S.agDay=d; if(S.open) flushDirty(S.open); S.open=null; render() }
+ else if(key==='card'){ S.calOpen=false; upd({date:d}) }
+ else if(key==='add'){ A.manual=d; renderAdd() }
+});
+
+/* ---------- nieuwe taak ---------- */
+const A={kind:'',base:'',manual:null,tManual:null,ignore:false,last:null};
+function addState(){
+ const raw=$('#aTitle').value, p=A.ignore?null:parseNL(raw);
+ const usesD=!!(p?.date&&A.manual===null), usesT=!!(p?.time&&A.tManual===null&&!A.kind);
+ return {raw,p,usesD,usesT,active:usesD||usesT,date:A.manual!==null?A.manual:usesD?p.date:A.base,time:A.tManual!==null?A.tManual:usesT?p.time:''};
+}
+function renderAdd(){
+ const st=addState(), h=$('#aHint');
+ if(st.active) h.innerHTML=`Herkend: <span class="pk">${st.usesD?I.cal:I.clock}${esc([st.usesD?dayName(st.p.date):'',st.usesT?st.p.time:''].filter(Boolean).join(' · '))}</span><button type="button" class="tb" id="aIgnore">Niet gebruiken</button>`;
+ else h.innerHTML=st.raw.trim()?'':A.kind?'Een deadline is niet nodig. Wil je er toch een? Typ hem mee, zoals ‘1 maart’ of ‘over 3 maanden’.':'Tip: typ de datum gewoon mee, zoals ‘morgen’, ‘vrijdag 14:00’ of ‘12 dec’.';
+ $('#aDl').textContent=st.date?'· '+longDate(st.date):A.kind?'· geen deadline':'· geen datum';
+ if(st.date!==A.last){ A.last=st.date; if(st.date) CALM.add=st.date.slice(0,7) }
+ const dlg=$('#addDlg');
+ keep(dlg,()=>{ $('#aChips').innerHTML=dateChips(st.date,'adq',false,!!A.kind); $('#aCal').innerHTML=calHTML('add',st.date) });
+ const tm=$('#aTime'); if(document.activeElement!==tm&&tm.value!==st.time) tm.value=st.time;
+ $('#aNoTime').hidden=!st.time;
+ $('#aSave').disabled=!st.raw.trim();
+}
+function openAdd(){
+ if(!S.loaded&&MODE!=='local'){ snack('Even geduld, je taken worden nog geladen.'); return }
+ closeMenu();
+ A.kind=S.tab==='projecten'&&S.q===null?'project':'';
+ A.base=A.kind?'':S.tab==='agenda'&&S.q===null?S.agDay:today(); A.manual=null; A.tManual=null; A.ignore=false; A.last=null;
+ const ti=$('#aTitle'); ti.value=''; $('#aTime').value=''; CALM.add=(A.base||today()).slice(0,7);
+ $('#addH').textContent=A.kind?'Nieuw project':'Nieuwe taak';
+ ti.placeholder=A.kind?'Wat wil je bereiken?':'Wat moet er gebeuren?'; ti.setAttribute('aria-label',A.kind?'Naam van het project':'Titel van de taak');
+ $('#aDlab').textContent=A.kind?'Deadline':'Datum'; $('#aTimeBox').hidden=!!A.kind;
+ renderAdd(); showDlg('#addDlg'); ti.style.height=''; ti.focus();
+}
+$('#aTitle').addEventListener('input',e=>{ if(!e.target.value.trim()) A.ignore=false; autosize(e.target); renderAdd() });
+$('#aTitle').addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){ e.preventDefault(); $('#addForm').requestSubmit() } });
+$('#aHint').addEventListener('click',e=>{ if(e.target.closest('#aIgnore')){ A.ignore=true; renderAdd(); $('#aTitle').focus() } });
+$('#aChips').addEventListener('click',e=>{ const c=e.target.closest('[data-a=adq]'); if(c){ A.manual=qd(c.dataset.v); renderAdd() } });
+$('#aTime').addEventListener('change',e=>{ A.tManual=TRE.test(e.target.value)?e.target.value:''; renderAdd() });
+$('#aNoTime').addEventListener('click',()=>{ A.tManual=''; $('#aTime').value=''; renderAdd() });
+$('#addForm').addEventListener('submit',e=>{
+ e.preventDefault();
+ const st=addState(), title=(st.active?st.p.title:st.raw).replace(/\s+/g,' ').trim();
+ if(!title){ $('#aTitle').focus(); return }
+ const t=mk({kind:A.kind,title,date:st.date,time:A.kind?'':st.time});
+ closeDlg('#addDlg',true);
+ if(S.q!==null) closeSearch(true);
+ if(A.kind) S.tab='projecten'; else if(S.tab==='klaar'||S.tab==='projecten') S.tab='taken';
+ if(S.tab==='agenda'){ if(t.date){ S.agDay=t.date; CALM.ag=t.date.slice(0,7) } else S.tab='taken' }
+ if(S.open) flushDirty(S.open); S.open=null;
+ save(t); flash(t.id);
+ snack(A.kind?`Project toegevoegd${t.date?', deadline '+dayName(t.date).toLowerCase():''}`:`Toegevoegd${t.date?' voor '+dayName(t.date).toLowerCase():' zonder datum'}`,()=>remove(t.id));
+});
+
+/* ---------- dialogen, menu, zoeken ---------- */
+let lastFocus=null;
+function showDlg(id){
+ const d=$(id); hideSnack(); lastFocus=document.activeElement; d.hidden=false; $('#scrim').hidden=false;
+ $('#app').inert=true; document.body.classList.add('lock'); d.offsetWidth;
+ d.classList.add('on'); $('#scrim').classList.add('on');
+}
+function closeDlg(id,noFocus){
+ const d=$(id); if(!d||d.hidden) return;
+ if(id==='#kopDlg'&&!API) return;
+ d.classList.remove('on'); $('#scrim').classList.remove('on'); $('#app').inert=false; document.body.classList.remove('lock');
+ setTimeout(()=>{ if(!d.classList.contains('on')){ d.hidden=true; if(!$('.dlg.on')) $('#scrim').hidden=true } },220);
+ if(!noFocus&&lastFocus&&document.contains(lastFocus)) lastFocus.focus({preventScroll:true});
+}
+const openDlgId=()=>{const d=$('.dlg.on');return d?'#'+d.id:null};
+$$('[data-close]').forEach(b=>b.addEventListener('click',()=>closeDlg('#'+b.closest('.dlg').id)));
+$('#scrim').addEventListener('click',()=>{const d=openDlgId(); d&&closeDlg(d)});
+
+let menuFrom=null;
+function showMenu(btn,html,left){
+ const m=$('#menu'); m.innerHTML=html; m.hidden=false; menuFrom=btn;
+ const r=btn.getBoundingClientRect();
+ m.style.top=Math.max(8,Math.min(r.bottom+4,innerHeight-m.offsetHeight-8))+'px';
+ if(left){ m.style.right='auto'; m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px' }
+ else { m.style.left='auto'; m.style.right=Math.max(8,innerWidth-r.right)+'px' }
+ btn.setAttribute('aria-expanded','true'); m.querySelector('button,a')?.focus();
+}
+function openSort(btn){
+ const o=SORT[S.tab]; if(!o) return;
+ const item=(v,l,on)=>`<button type="button" role="menuitemradio" aria-checked="${on}" data-s="${v}"><span class="ck">${I.check}</span>${l}</button>`;
+ showMenu(btn,`<div class="mh">Sorteren op</div>${item('k:date','Datum',o.k==='date')}${item('k:name','Naam',o.k==='name')}<hr>${item('d:1',o.k==='name'?'A → Z':'Vroegste eerst',o.d>0)}${item('d:-1',o.k==='name'?'Z → A':'Laatste eerst',o.d<0)}`,true);
+}
+function openMenu(){
+ const done=[...S.tasks.values()].some(t=>t.done), m=$('#menu'), h=[];
+ if(MODE==='claude') h.push(`<button type="button" role="menuitem" data-m="drive">${I.upload}Op Google Drive zetten</button>`);
+ if(MODE==='google'&&SHEET) h.push(`<a role="menuitem" href="${esc(SHEET)}" target="_blank" rel="noopener">${I.table}Spreadsheet openen</a>`);
+ if(done) h.push(`<button type="button" role="menuitem" data-m="clear">${I.sweep}Afgeronde taken wissen</button>`);
+ if(PAKKET) h.push(`<button type="button" role="menuitem" data-m="kop">${I.link}Koppeling wijzigen</button>`);
+ if(!h.length) return;
+ showMenu($('#menuBtn'),h.join(''));
+}
+function closeMenu(){ const m=$('#menu'); if(m.hidden) return; m.hidden=true; menuFrom?.setAttribute('aria-expanded','false') }
+$('#menuBtn').addEventListener('click',e=>{ e.stopPropagation(); $('#menu').hidden?openMenu():closeMenu() });
+$('#menu').addEventListener('click',e=>{
+ const b=e.target.closest('[data-m],[data-s],a'); if(!b) return; closeMenu();
+ if(b.dataset.s){
+  const o=SORT[S.tab], [f,v]=b.dataset.s.split(':'); if(!o) return;
+  if(f==='k') o.k=v; else o.d=+v;
+  ls.set(SK,JSON.stringify(SORT)); render(); $('[data-a=sort]')?.focus({preventScroll:true}); return;
+ }
+ if(b.dataset.m==='drive') openDrive(); else if(b.dataset.m==='clear') clearDone(); else if(b.dataset.m==='kop') openKop();
+});
+document.addEventListener('click',e=>{ if(!e.target.closest('#menu')) closeMenu() });
+
+function openSearch(){ closeMenu(); S.q=''; $('#q').value=''; $('#sClr').hidden=true; $('#hd').hidden=true; $('#acts').hidden=true; $('#sb').hidden=false; $('#q').focus(); render() }
+function closeSearch(silent){ S.q=null; $('#sb').hidden=true; $('#hd').hidden=false; $('#acts').hidden=false; if(!silent) render() }
+$('#searchBtn').addEventListener('click',openSearch);
+$('#sBack').addEventListener('click',()=>{ closeSearch(); $('#searchBtn').focus() });
+$('#sClr').addEventListener('click',()=>{ S.q=''; $('#q').value=''; $('#sClr').hidden=true; $('#q').focus(); render() });
+$('#q').addEventListener('input',e=>{ S.q=e.target.value; $('#sClr').hidden=!S.q; render() });
+$('#sb').addEventListener('submit',e=>{ e.preventDefault(); $('#q').blur() });
+$('#syncBtn').addEventListener('click',()=>snack(syncText()));
+$('#fab').addEventListener('click',openAdd);
+$$('.nv').forEach(b=>b.addEventListener('click',()=>setTab(b.dataset.tab)));
+addEventListener('scroll',()=>{ $('#top').classList.toggle('sc',scrollY>6); if(menuFrom&&menuFrom!==$('#menuBtn')) closeMenu() },{passive:true});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'){
+  if(!$('#menu').hidden){ const f=menuFrom; closeMenu(); (f&&document.contains(f)?f:$('#menuBtn')).focus(); return }
+  const d=openDlgId(); if(d){ e.preventDefault(); closeDlg(d); return }
+  if(S.q!==null){ closeSearch(); $('#searchBtn').focus(); return }
+  if(S.open){ toggleCard(S.open); return }
+  return;
+ }
+ if(e.metaKey||e.ctrlKey||e.altKey||openDlgId()) return;
+ const tag=document.activeElement?.tagName;
+ if(['INPUT','TEXTAREA','SELECT'].includes(tag)) return;
+ if(e.key==='n'||e.key==='N'){ e.preventDefault(); openAdd() }
+ else if(e.key==='/'){ e.preventDefault(); openSearch() }
+});
+const flushAll=()=>{ flushDirty(); };
+addEventListener('pagehide',flushAll);
+document.addEventListener('visibilitychange',()=>{ if(document.hidden) flushAll() });
+setInterval(()=>{ if(today()!==S.day){ S.day=today(); if(S.tab==='agenda'&&S.agDay<S.day) S.agDay=S.day; render() } },60000);
+
+/* ---------- Google Drive-installatie (alleen in de Claude-versie) ---------- */
+const GAS={};
+function openDrive(){
+ showDlg('#drvDlg');
+ for(const [k,f] of [['code','gas/Code.gs.txt']]) if(!GAS[k]) fetch(f).then(r=>r.ok?r.text():Promise.reject()).then(t=>{GAS[k]=t}).catch(()=>{});
+}
+async function copyText(txt){
+ try{ await navigator.clipboard.writeText(txt); return true }catch(e){}
+ try{ const ta=document.createElement('textarea'); ta.value=txt; ta.setAttribute('readonly',''); ta.style.cssText='position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); const ok=document.execCommand('copy'); ta.remove(); return ok }catch(e){ return false }
+}
+$('#drvDlg').addEventListener('click',async e=>{
+ const b=e.target.closest('[data-copy]'); if(!b) return;
+ const li=b.closest('li'), out=$('.cpo',li), area=$('.code',li), txt=GAS[b.dataset.copy];
+ if(!txt){ out.textContent='Het bestand wordt nog geladen. Probeer het zo opnieuw.'; return }
+ if(await copyText(txt)){ out.textContent='Gekopieerd. Plak het nu in Apps Script.'; return }
+ area.value=txt; area.hidden=false; area.focus(); area.select();
+ out.textContent='Automatisch kopiëren lukt hier niet. De tekst hieronder is geselecteerd: kopieer hem met Ctrl+C (of Cmd+C).';
+});
+
+/* ---------- verbinden ---------- */
+const loadTimer=setTimeout(()=>{ if(!S.loaded){ S.slow=true; render() } },10000);
+function startLocal(){
+ MODE='local'; clearTimeout(loadTimer);
+ const load=()=>{ S.tasks=new Map(); try{ const arr=JSON.parse(ls.get(KEY)||'[]'); if(Array.isArray(arr)) for(const v of arr) if(v&&v.id) S.tasks.set(String(v.id),norm(v,String(v.id))) }catch(e){} };
+ load(); S.loaded=true; setSync('local'); render();
+ addEventListener('storage',e=>{ if(e.key===KEY){ load(); render() } });
+}
+async function startClaude(){
+ let db=null,user=null,uid=null;
+ try{ [db,user]=await Promise.all([window.claude.use('db'),window.claude.use('user')]) }catch(e){}
+ try{ uid=user?await user.id():null }catch(e){}
+ if(!db||!uid) return false;
+ MODE='claude';
+ const col=db.collection('data/users/'+uid);
+ B={write:async ops=>{
+  for(const o of ops){
+   const run=()=>o.t?col.doc(o.id).set(o.t):col.doc(o.id).delete();
+   try{ await run() }catch(e){ if(e?.code==='unavailable'){ await wait(700+Math.random()*900); await run() } else throw e }
+  }
+  return null;
+ }};
+ render();
+ col.onSnapshot(snap=>{
+  const arr=snap.docs.map(d=>{const v=d.data();return v&&typeof v==='object'?{...v,id:d.id}:null}).filter(Boolean);
+  if(snap.metadata.fromCache&&!arr.length&&!S.loaded) return;
+  applyRemote(arr);
+  if(!snap.metadata.fromCache&&!outbox.size&&!sending&&S.sync!=='err') setSync('ok');
+  kick();
+ },()=>{ clearTimeout(loadTimer); S.failed=!S.loaded; setSync('err'); render(); snack('Je taken konden niet worden geladen. Herlaad de pagina later opnieuw.') });
+ return true;
+}
+function gcall(fn,arg){
+ if(API) return apiCall(API,fn,arg);
+ return new Promise((res,rej)=>{
+  const tm=setTimeout(()=>rej(new Error('timeout')),30000);
+  const r=google.script.run.withSuccessHandler(v=>{clearTimeout(tm);res(v)}).withFailureHandler(e=>{clearTimeout(tm);rej(e)});
+  arg===undefined?r[fn]():r[fn](arg);
+ });
+}
+/* ---------- startpakket: koppelen met Apps Script via internet ---------- */
+async function apiCall(kop,fn,arg){
+ const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),30000);
+ let txt;
+ try{
+  const r=await fetch(kop.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,arg,sleutel:kop.key}),credentials:'omit',cache:'no-store',signal:ac.signal});
+  txt=await r.text();
+ }catch(e){ throw Object.assign(new Error('net'),{code:'net'}) }
+ finally{ clearTimeout(tm) }
+ let j=null; try{ j=JSON.parse(txt) }catch(e){}
+ if(!j||typeof j!=='object') throw Object.assign(new Error('antwoord'),{code:'antwoord'});
+ if(j.fout){ if(j.fout==='sleutel'&&kop===API) openKop('Je sleutel klopt niet meer. Kopieer hem opnieuw uit je spreadsheet, tabblad Koppelen.'); throw Object.assign(new Error(j.fout),{code:j.fout,detail:j.melding}) }
+ return j.uit;
+}
+function readKop(){ try{ const k=JSON.parse(ls.get(KOP)||'null'); return k&&!linkError(k.url)&&normKey(k.key).length>=16?{url:k.url,key:normKey(k.key)}:null }catch(e){ return null } }
+const normKey=k=>String(k||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+const findLink=t=>{ const m=String(t||'').match(/https:\/\/script\.google\.com\/[^\s"'<>]+/); return m?m[0].replace(/[).,;]+$/,''):'' };
+const cleanLink=u=>u.replace(/(\/exec)[?#].*$/,'$1');
+function linkError(u){
+ if(!u) return 'Plak de link die begint met https://script.google.com/ en eindigt op /exec.';
+ if(/\/dev(?:[?#]|$)/.test(u)) return 'Dit is de testlink (die eindigt op /dev). Gebruik de link die eindigt op /exec.';
+ if(!/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/?#]+|macros(?:\/u\/\d+)?)\/s\/[\w-]+\/exec(?:[?#]|$)/.test(u)) return 'Dit lijkt niet op de link van je Takenlijst. Die begint met https://script.google.com/ en eindigt op /exec.';
+ return '';
+}
+function openKop(msg){
+ if(!$('#kopDlg').hidden&&$('#kopDlg').classList.contains('on')){ if(typeof msg==='string') $('#kopFout').textContent=msg; return }
+ const old=readKop();
+ $('#kopLink').value=old?.url||API?.url||ls.get('takenlijst.appLink')||'';
+ $('#kopKey').value='';
+ $('#kopFout').textContent=typeof msg==='string'?msg:'';
+ $('#kopX').hidden=!API;
+ closeMenu(); showDlg('#kopDlg');
+ setTimeout(()=>($('#kopLink').value?$('#kopKey'):$('#kopLink')).focus(),250);
+}
+$('#kopForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const raw=$('#kopLink').value, u=findLink(raw)||raw.trim(), lf=linkError(u), key=normKey($('#kopKey').value), out=$('#kopFout'), ok=$('#kopOk');
+ if(lf){ out.textContent=lf; $('#kopLink').focus(); return }
+ if(key.length<16){ out.textContent='Vul je sleutel in. Die staat in je spreadsheet, op het tabblad Koppelen.'; $('#kopKey').focus(); return }
+ const kop={url:cleanLink(u),key};
+ ok.disabled=true; ok.textContent='Koppelen…'; out.textContent='';
+ try{ await apiCall(kop,'spreadsheetUrl') }
+ catch(err){
+  ok.disabled=false; ok.textContent='Koppelen';
+  const c=err?.code;
+  out.textContent=c==='sleutel'?'Deze sleutel klopt niet. Kopieer hem opnieuw uit je spreadsheet, tabblad Koppelen.'
+   :c==='server'?'Je Takenlijst gaf een foutmelding: '+(err.detail||'onbekend')+'.'
+   :c==='onbekend'?'Je Apps Script heeft nog de oude Code.gs. Plak de nieuwe en implementeer een nieuwe versie.'
+   :'Je Takenlijst is niet bereikbaar. Controleer de link. Controleer ook in Apps Script of bij Implementeren → Implementaties beheren de toegang op Iedereen staat, met een nieuwe versie.';
+  return;
+ }
+ const old=readKop();
+ if(old&&old.url!==kop.url){ ls.set(GC,'[]'); ls.set(GO,'[]') }
+ ls.set(KOP,JSON.stringify(kop));
+ location.reload();
+});
+addEventListener('beforeinstallprompt',e=>{ if(!PAKKET) return; e.preventDefault(); INSTALL=e; render() });
+addEventListener('appinstalled',()=>{ INSTALL=null; render() });
+
+let pulling=false;
+async function pull(first){
+ if(MODE!=='google'||pulling||sending) return;
+ pulling=true; const g=gen;
+ try{
+  const arr=JSON.parse(await gcall('takenLaden'));
+  if(g===gen&&!sending){ applyRemote(Array.isArray(arr)?arr:[]); if(!outbox.size&&S.sync!=='err') setSync('ok') }
+  kick();
+ }catch(e){
+  setSync('err'); if(!S.loaded){ S.failed=true; clearTimeout(loadTimer); render() }
+  if(first) snack('Je taken konden niet worden geladen. Controleer je verbinding.');
+ }
+ pulling=false;
+}
+function startGoogle(){
+ MODE='google';
+ B={write:async ops=>JSON.parse(await gcall('takenOpslaan',JSON.stringify(ops)))};
+ try{ const c=JSON.parse(ls.get(GC)||'null'); if(Array.isArray(c)&&c.length){ for(const v of c) if(v&&v.id) S.tasks.set(String(v.id),norm(v,String(v.id))); S.loaded=true } }catch(e){}
+ try{ const o=JSON.parse(ls.get(GO)||'[]'); if(Array.isArray(o)) for(const [id,t] of o) if(id) outbox.set(String(id),{t:t||null}) }catch(e){}
+ render(); pull(true);
+ setInterval(()=>{ if(!document.hidden) pull() },30000);
+ document.addEventListener('visibilitychange',()=>{ if(!document.hidden) pull() });
+ addEventListener('online',()=>{ kick(); pull() });
+ gcall('spreadsheetUrl').then(u=>{ if(/^https:\/\//.test(u||'')){ SHEET=u; renderChrome() } }).catch(()=>{});
+}
+
+render();
+(async()=>{
+ if(PAKKET){
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+  const k=readKop(); if(k){ API=k; return startGoogle() }
+  clearTimeout(loadTimer); return openKop();
+ }
+ let framed=true; try{ framed=window.top!==window }catch(e){}
+ for(let i=0;i<30;i++){ if(window.google?.script?.run||window.claude?.use||!framed) break; await wait(100) }
+ if(window.google?.script?.run) return startGoogle();
+ if(window.claude?.use&&await startClaude()) return;
+ startLocal();
+})();
+}
+</script>
+</body>
+</html>

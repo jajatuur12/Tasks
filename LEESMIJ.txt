@@ -1,0 +1,80 @@
+TAKENLIJST ALS APP OP JE TELEFOON EN LAPTOP
+===========================================
+
+Hoe het werkt
+- De app zelf staat op je eigen GitHub-pagina (gratis). Daardoor kun je hem op
+  je telefoon installeren als echte app: schermvullend, zonder adresbalk en
+  zonder de balk "gemaakt door een Google Apps Script-gebruiker".
+- Je taken staan in je eigen Google-spreadsheet. De app praat daarmee via de
+  web-app-link van je Apps Script (die eindigt op /exec).
+- Inloggen bij Google is niet meer nodig. Je taken zijn beveiligd met een
+  geheime sleutel die alleen in je spreadsheet staat.
+
+
+STAP 1 - Werk Apps Script bij (op je laptop)
+1. Open je spreadsheet Takenlijst en kies Extensies -> Apps Script.
+2. Vervang alle tekst in Code.gs door de nieuwe versie en klik op opslaan.
+   (In de Claude-versie van de app: menu ⋮ -> Op Google Drive zetten ->
+   Kopieer Code.gs.) Het bestand Index mag blijven staan; het wordt niet
+   meer gebruikt.
+3. Klik op Implementeren -> Implementaties beheren -> potlood.
+   Zet "Wie heeft toegang" op Iedereen.
+   Kies bij Versie: Nieuwe versie. Klik op Implementeren.
+   Je link blijft hetzelfde.
+4. Ververs je spreadsheet. Er staat nu een tabblad Koppelen met je sleutel
+   in cel B3. (Zie je het niet? Open je /exec-link één keer in je browser en
+   ververs de spreadsheet opnieuw.)
+
+
+STAP 2 - Zet de nieuwe bestanden op GitHub (op je laptop)
+Heb je al een GitHub-pagina van de vorige keer? Dan:
+1. Open je repository takenlijst op github.com.
+2. Klik op Add file -> Upload files.
+3. Open deze map, selecteer alle bestanden (Ctrl+A) en sleep ze naar het
+   venster. Bestaande bestanden worden dan vervangen.
+4. Klik op Commit changes. Na een minuut staat de nieuwe versie online.
+
+Nog geen GitHub-pagina?
+1. Ga naar github.com en maak een gratis account aan (Sign up).
+2. Klik rechtsboven op + -> New repository.
+   Vul bij Repository name in: takenlijst
+   Kies Public en klik op Create repository.
+3. Klik op de link "uploading an existing file", sleep alle bestanden uit
+   deze map naar het venster (de bestanden, niet de map zelf) en klik op
+   Commit changes.
+4. Klik bovenaan op Settings en links op Pages.
+   Kies bij Branch: main en / (root) en klik op Save.
+5. Wacht een à twee minuten en ververs de pagina. Bovenaan staat dan:
+   "Your site is live at https://JOUWNAAM.github.io/takenlijst/"
+
+
+STAP 3 - Koppelen (op elk apparaat één keer)
+1. Open https://JOUWNAAM.github.io/takenlijst/ in Chrome.
+   Heb je het blauwe icoon al op je telefoon? Open dan gewoon dat icoon.
+2. Je ziet het scherm "Koppelen met Google". Plak je /exec-link (staat er
+   misschien al) en je sleutel uit het tabblad Koppelen.
+   Op je telefoon kopieer je de sleutel het makkelijkst uit de
+   Google Spreadsheets-app.
+3. Tik op Koppelen. Je taken verschijnen.
+4. Nog geen icoon op je telefoon? Tik in de app op Installeren
+   (of kies in Chrome ⋮ -> App installeren).
+5. Verwijder oude Takenlijst-iconen van je startscherm. Gebruik alleen het
+   blauwe icoon met het vinkje.
+6. Op je laptop: maak een bladwijzer van https://JOUWNAAM.github.io/takenlijst/
+
+
+HULP
+- "Je Takenlijst is niet bereikbaar": controleer of "Wie heeft toegang" op
+  Iedereen staat en of je een nieuwe versie hebt geïmplementeerd (stap 1).
+- "Deze sleutel klopt niet": kopieer de sleutel opnieuw uit cel B3.
+- Andere link of sleutel? Kies in de app ⋮ -> Koppeling wijzigen.
+- Nieuwe sleutel nodig (bijvoorbeeld als iemand anders hem heeft gezien)?
+  Wis cel B3 in het tabblad Koppelen en ververs de spreadsheet. Je krijgt
+  een nieuwe sleutel; koppel daarna je apparaten opnieuw.
+- iPhone: open je GitHub-pagina in Safari en kies Deel -> Zet op beginscherm.
+
+
+PRIVACY
+Deze bestanden bevatten geen taken, geen link en geen sleutel. Die bewaart
+elk apparaat zelf. Zonder de sleutel krijgt niemand je taken te zien, ook
+niet wie je /exec-link kent. Geef de sleutel dus aan niemand.
