@@ -18,9 +18,11 @@ STAP 1 - Werk Apps Script bij (op je laptop)
    Kopieer Code.gs.) Het bestand Index mag blijven staan; het wordt niet
    meer gebruikt.
 3. Klik op Implementeren -> Implementaties beheren -> potlood.
-   Zet "Wie heeft toegang" op Iedereen.
+   Zet "Wie heeft toegang" op Iedereen (dus NIET "Iedereen met een
+   Google-account").
    Kies bij Versie: Nieuwe versie. Klik op Implementeren.
-   Je link blijft hetzelfde.
+   Je link blijft hetzelfde. Maak geen nieuwe implementatie: die krijgt
+   een andere link.
 4. Ververs je spreadsheet. Er staat nu een tabblad Koppelen met je sleutel
    in cel B3. (Zie je het niet? Open je /exec-link één keer in je browser en
    ververs de spreadsheet opnieuw.)
@@ -64,8 +66,18 @@ STAP 3 - Koppelen (op elk apparaat één keer)
 
 
 HULP
-- "Je Takenlijst is niet bereikbaar": controleer of "Wie heeft toegang" op
-  Iedereen staat en of je een nieuwe versie hebt geïmplementeerd (stap 1).
+- "Je Takenlijst antwoordt niet op deze link"? Open je /exec-link in een
+  incognitovenster (Chrome: ⋮ -> Nieuw incognitotabblad) en kijk wat je ziet:
+  * "Dit is de server van je Takenlijst (versie 3)": de link is goed.
+    Tik in de app nog een keer op Koppelen.
+  * Een inlogscherm van Google: zet "Wie heeft toegang" op Iedereen
+    (niet "Iedereen met een Google-account") en implementeer opnieuw.
+  * De oude Takenlijst-app of een ouder serverbericht: kies bij Versie
+    "Nieuwe versie" en implementeer opnieuw.
+  * Een foutmelding (bijvoorbeeld "Scriptfunctie niet gevonden"): plak
+    Code.gs opnieuw, helemaal, sla op en implementeer opnieuw.
+  Twijfel je over de link? Kopieer de web-app-URL opnieuw in
+  Implementaties beheren en plak hem in de app.
 - "Deze sleutel klopt niet": kopieer de sleutel opnieuw uit cel B3.
 - Andere link of sleutel? Kies in de app ⋮ -> Koppeling wijzigen.
 - Nieuwe sleutel nodig (bijvoorbeeld als iemand anders hem heeft gezien)?

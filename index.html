@@ -219,6 +219,7 @@ kbd{font:inherit;font-weight:500;color:var(--mut);background:var(--s1);border-ra
 .small{font-size:14px;color:var(--mut)}
 label.lab{display:block}
 .fout{min-height:20px;margin:12px 0 0;color:var(--red);font-size:14px}
+.kophulp ol,.kophulp ul{padding-left:20px;margin:8px 0}.kophulp li{margin-bottom:8px}
 .note.blue{flex-wrap:wrap;background:var(--pc);color:var(--opc)}
 .note.blue p{flex:1 1 calc(100% - 48px)}
 .note.blue .tb:first-of-type{margin-left:auto}
@@ -331,7 +332,7 @@ label.lab{display:block}
    <li><b>Plak de servercode.</b> Selecteer alle tekst in <i>Code.gs</i> en vervang die door:
     <div class="cp"><button class="btn" type="button" data-copy="code">Kopieer Code.gs</button><span class="cpo"></span></div><textarea class="fld code" readonly hidden aria-label="Code.gs"></textarea>
     Klik daarna op het opslaan-icoon.</li>
-   <li><b>Publiceer als web-app.</b> Klik rechtsboven op <i>Implementeren</i> (Deploy) → <i>Nieuwe implementatie</i>. Kies bij het tandwiel <i>Web-app</i>. Zet <i>Uitvoeren als</i> op <i>Ik</i> en <i>Wie heeft toegang</i> op <i>Iedereen</i>. Klik op <i>Implementeren</i> en kopieer de <i>web-app-URL</i> (die eindigt op /exec).<br>
+   <li><b>Publiceer als web-app.</b> Klik rechtsboven op <i>Implementeren</i> (Deploy) → <i>Nieuwe implementatie</i>. Kies bij het tandwiel <i>Web-app</i>. Zet <i>Uitvoeren als</i> op <i>Ik</i> en <i>Wie heeft toegang</i> op <i>Iedereen</i> (dus niet <i>Iedereen met een Google-account</i>). Klik op <i>Implementeren</i> en kopieer de <i>web-app-URL</i> (die eindigt op /exec).<br>
     <span class="small">‘Iedereen’ is nodig zodat de app zonder Google-login bij je spreadsheet kan. Je taken zijn beveiligd met een geheime sleutel: zonder die sleutel ziet niemand iets.</span></li>
    <li><b>Geef toestemming.</b> Klik op <i>Toegang autoriseren</i> en kies je Google-account. Zie je ‘Google heeft deze app niet geverifieerd’? Dat klopt, want het is je eigen script. Klik op <i>Geavanceerd</i> → <i>Ga naar Takenlijst (onveilig)</i> → <i>Toestaan</i>. Het script krijgt alleen toegang tot deze ene spreadsheet.</li>
    <li><b>Pak je sleutel.</b> Ververs je spreadsheet. Op het nieuwe tabblad <i>Koppelen</i> staat je sleutel in cel B3.</li>
@@ -359,6 +360,20 @@ label.lab{display:block}
    <input class="fld" id="kopKey" type="text" autocapitalize="characters" spellcheck="false" placeholder="ABCDE-FGHJK-LMNPQ-RSTUV">
    <p class="small">Staat in je spreadsheet, op het tabblad <i>Koppelen</i>.</p>
    <p class="fout" id="kopFout" role="alert"></p>
+   <div class="small kophulp" id="kopHulp" hidden>
+    <p>Meestal hoort de link bij een andere implementatie, of staat de toegang nog niet goed. Zo controleer je het in een minuut:</p>
+    <ol>
+     <li>Open je link in een <b>incognitovenster</b> (in Chrome: ⋮ → <i>Nieuw incognitotabblad</i>) en kijk wat je ziet:
+      <ul>
+       <li><b>‘Dit is de server van je Takenlijst (versie 3)’</b>: de link is goed. Tik nog een keer op <i>Koppelen</i>.</li>
+       <li><b>Een inlogscherm van Google</b>: de toegang staat nog niet goed. Kies bij <i>Wie heeft toegang</i> voor <i>Iedereen</i>, dus niet <i>Iedereen met een Google-account</i>.</li>
+       <li><b>De oude Takenlijst-app of een ouder serverbericht</b>: de link hoort bij een oude versie. Kies bij <i>Versie</i> voor <i>Nieuwe versie</i>.</li>
+       <li><b>Een foutmelding</b>, bijvoorbeeld ‘Scriptfunctie niet gevonden’: de nieuwe Code.gs is niet helemaal geplakt of niet opgeslagen.</li>
+      </ul></li>
+     <li>Pas het aan in Apps Script via <i>Implementeren</i> → <i>Implementaties beheren</i> → potlood → <i>Implementeren</i>.</li>
+     <li>Twijfel je over de link? Kopieer de <i>web-app-URL</i> opnieuw in <i>Implementaties beheren</i> en plak hem hierboven. Een nieuwe implementatie krijgt namelijk ook een nieuwe link.</li>
+    </ol>
+   </div>
   </div>
  </form>
 </div>
@@ -1140,20 +1155,65 @@ function gcall(fn,arg){
  });
 }
 /* ---------- startpakket: koppelen met Apps Script via internet ---------- */
-async function apiCall(kop,fn,arg){
+const apiErr=code=>Object.assign(new Error(code),{code});
+const transient=e=>e?.code==='net'||e?.code==='antwoord';
+function apiResult(j,kop){
+ if(!j||typeof j!=='object') throw apiErr('antwoord');
+ if(j.fout){ if(j.fout==='sleutel'&&kop===API) openKop('Je sleutel klopt niet meer. Kopieer hem opnieuw uit je spreadsheet, tabblad Koppelen.'); throw Object.assign(apiErr(j.fout),{detail:j.melding}) }
+ return j.uit;
+}
+// Gewone route: POST zonder cookies; Google stuurt door naar het antwoord.
+async function viaPost(kop,fn,arg){
  const ac=new AbortController(), tm=setTimeout(()=>ac.abort(),30000);
  let txt;
  try{
   const r=await fetch(kop.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,arg,sleutel:kop.key}),credentials:'omit',cache:'no-store',signal:ac.signal});
   txt=await r.text();
- }catch(e){ throw Object.assign(new Error('net'),{code:'net'}) }
+ }catch(e){ throw apiErr('net') }
  finally{ clearTimeout(tm) }
  let j=null; try{ j=JSON.parse(txt) }catch(e){}
- if(!j||typeof j!=='object') throw Object.assign(new Error('antwoord'),{code:'antwoord'});
- if(j.fout){ if(j.fout==='sleutel'&&kop===API) openKop('Je sleutel klopt niet meer. Kopieer hem opnieuw uit je spreadsheet, tabblad Koppelen.'); throw Object.assign(new Error(j.fout),{code:j.fout,detail:j.melding}) }
- return j.uit;
+ return apiResult(j,kop);
 }
-function readKop(){ try{ const k=JSON.parse(ls.get(KOP)||'null'); return k&&!linkError(k.url)&&normKey(k.key).length>=16?{url:k.url,key:normKey(k.key)}:null }catch(e){ return null } }
+// Reserveroute: het antwoord als script (JSONP). Werkt ook als de browser de gewone route tegenhoudt.
+let jpN=0;
+function jsonp(kop,params){
+ return new Promise((res,rej)=>{
+  const cb='__takenlijst'+Date.now().toString(36)+(jpN++), el=document.createElement('script');
+  let klaar=false;
+  const end=(err,v)=>{ if(klaar) return; klaar=true; clearTimeout(tm); try{ delete window[cb] }catch(e){ window[cb]=undefined } el.remove(); err?rej(err):res(v) };
+  window[cb]=v=>end(null,v);
+  el.onerror=()=>end(apiErr('net'));
+  el.onload=()=>setTimeout(()=>end(apiErr('antwoord')),0);
+  const tm=setTimeout(()=>end(apiErr('net')),30000);
+  el.src=kop.url+'?'+new URLSearchParams({...params,callback:cb});
+  document.head.appendChild(el);
+ });
+}
+async function viaJsonp(kop,fn,arg){
+ if(fn!=='takenOpslaan') return apiResult(await jsonp(kop,{fn,sleutel:kop.key,...(arg===undefined?{}:{arg})}),kop);
+ // Opslaan: verstuur zonder het antwoord te lezen (dat mag altijd), en controleer daarna of alles is aangekomen.
+ try{ await fetch(kop.url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,arg,sleutel:kop.key}),credentials:'omit',cache:'no-store'}) }
+ catch(e){ throw apiErr('net') }
+ const lijst=apiResult(await jsonp(kop,{fn:'takenLaden',sleutel:kop.key}),kop);
+ const nu=new Map(JSON.parse(lijst).map(t=>[String(t.id),t]));
+ for(const o of JSON.parse(arg)){
+  const t=nu.get(String(o.id));
+  if(o.t?(!t||(+t.updated||0)<(+o.t.updated||0)):!!t) throw apiErr('net');
+ }
+ return lijst;
+}
+async function apiCall(kop,fn,arg){
+ const [eerst,dan]=kop.via==='jsonp'?[viaJsonp,viaPost]:[viaPost,viaJsonp];
+ try{ return await eerst(kop,fn,arg) }
+ catch(e){
+  if(!transient(e)||!navigator.onLine) throw e;
+  const v=await dan(kop,fn,arg);
+  kop.via=dan===viaJsonp?'jsonp':'post';
+  if(kop===API) ls.set(KOP,JSON.stringify(kop));
+  return v;
+ }
+}
+function readKop(){ try{ const k=JSON.parse(ls.get(KOP)||'null'); return k&&!linkError(k.url)&&normKey(k.key).length>=16?{url:k.url,key:normKey(k.key),via:k.via==='jsonp'?'jsonp':'post'}:null }catch(e){ return null } }
 const normKey=k=>String(k||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
 const findLink=t=>{ const m=String(t||'').match(/https:\/\/script\.google\.com\/[^\s"'<>]+/); return m?m[0].replace(/[).,;]+$/,''):'' };
 const cleanLink=u=>u.replace(/(\/exec)[?#].*$/,'$1');
@@ -1168,7 +1228,7 @@ function openKop(msg){
  const old=readKop();
  $('#kopLink').value=old?.url||API?.url||ls.get('takenlijst.appLink')||'';
  $('#kopKey').value='';
- $('#kopFout').textContent=typeof msg==='string'?msg:'';
+ $('#kopFout').textContent=typeof msg==='string'?msg:''; $('#kopHulp').hidden=true;
  $('#kopX').hidden=!API;
  closeMenu(); showDlg('#kopDlg');
  setTimeout(()=>($('#kopLink').value?$('#kopKey'):$('#kopLink')).focus(),250);
@@ -1179,7 +1239,7 @@ $('#kopForm').addEventListener('submit',async e=>{
  if(lf){ out.textContent=lf; $('#kopLink').focus(); return }
  if(key.length<16){ out.textContent='Vul je sleutel in. Die staat in je spreadsheet, op het tabblad Koppelen.'; $('#kopKey').focus(); return }
  const kop={url:cleanLink(u),key};
- ok.disabled=true; ok.textContent='Koppelen…'; out.textContent='';
+ ok.disabled=true; ok.textContent='Koppelen…'; out.textContent=''; $('#kopHulp').hidden=true;
  try{ await apiCall(kop,'spreadsheetUrl') }
  catch(err){
   ok.disabled=false; ok.textContent='Koppelen';
@@ -1187,7 +1247,9 @@ $('#kopForm').addEventListener('submit',async e=>{
   out.textContent=c==='sleutel'?'Deze sleutel klopt niet. Kopieer hem opnieuw uit je spreadsheet, tabblad Koppelen.'
    :c==='server'?'Je Takenlijst gaf een foutmelding: '+(err.detail||'onbekend')+'.'
    :c==='onbekend'?'Je Apps Script heeft nog de oude Code.gs. Plak de nieuwe en implementeer een nieuwe versie.'
-   :'Je Takenlijst is niet bereikbaar. Controleer de link. Controleer ook in Apps Script of bij Implementeren → Implementaties beheren de toegang op Iedereen staat, met een nieuwe versie.';
+   :!navigator.onLine?'Je bent offline. Maak verbinding met internet en probeer het opnieuw.'
+   :'Je Takenlijst antwoordt niet op deze link.';
+  if(transient(err)&&navigator.onLine){ $('#kopHulp').hidden=false; setTimeout(()=>out.scrollIntoView({block:'start',behavior:'smooth'}),50) }
   return;
  }
  const old=readKop();
