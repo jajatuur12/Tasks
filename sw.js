@@ -1,6 +1,6 @@
 // Takenlijst: service worker van het startpakket.
 // Bewaart de app zelf, zodat hij snel opent. Je taken staan in je Google-spreadsheet.
-const CACHE = 'takenlijst-start-v2';
+const CACHE = 'takenlijst-start-v3';
 const BESTANDEN = ['./', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png'];
 
 self.addEventListener('install', e => {

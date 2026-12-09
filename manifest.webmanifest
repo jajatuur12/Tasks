@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Takenlijst",
   "short_name": "Takenlijst",
-  "description": "Je taken en projecten, als app op je telefoon.",
+  "description": "Je taken, projecten en notities, als app op je telefoon.",
   "lang": "nl",
   "start_url": "./",
   "scope": "./",

@@ -68,7 +68,7 @@ STAP 3 - Koppelen (op elk apparaat één keer)
 HULP
 - "Je Takenlijst antwoordt niet op deze link"? Open je /exec-link in een
   incognitovenster (Chrome: ⋮ -> Nieuw incognitotabblad) en kijk wat je ziet:
-  * "Dit is de server van je Takenlijst (versie 3)": de link is goed.
+  * "Dit is de server van je Takenlijst ... en hij werkt": de link is goed.
     Tik in de app nog een keer op Koppelen.
   * Een inlogscherm van Google: zet "Wie heeft toegang" op Iedereen
     (niet "Iedereen met een Google-account") en implementeer opnieuw.
