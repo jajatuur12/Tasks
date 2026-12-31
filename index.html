@@ -117,6 +117,26 @@ h1{margin:0;font-size:28px;line-height:1.2;font-weight:650;letter-spacing:-.02em
 .sw[aria-checked=true] .th{transform:translateX(18px)}
 .sw[aria-checked=true] .th .i{opacity:1}
 
+/* vandaag-knop & prioriteitvolgorde */
+.ca{display:flex;align-items:center;gap:2px;flex:none}
+.tdb{width:38px;height:40px;border-radius:50%;display:grid;place-items:center;flex:none;color:var(--soft);transition:background-color .15s,color .15s}
+.tdb .i{width:20px;height:20px}
+.tdb[aria-pressed=true]{width:36px;height:36px;margin:2px 1px;color:var(--pri);background:var(--pc)}
+.card.vc .ch{grid-template-columns:auto minmax(0,1fr) auto}
+.vdrag{display:flex;align-items:center;gap:2px;padding:6px 4px 6px 0;margin-left:-4px;color:var(--soft);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;flex:none}
+.vdrag .i{width:18px;height:18px}
+.vnum{min-width:22px;height:22px;padding:0 5px;border-radius:7px;background:var(--s1);color:var(--mut);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums;display:grid;place-items:center;transition:background-color .15s,color .15s}
+.card.open .vnum{background:var(--s2)}
+.vmv{display:flex;flex-direction:column;align-items:center;justify-content:center;flex:none}
+.mvb{width:30px;height:24px;border-radius:6px;display:grid;place-items:center;color:var(--mut);transition:background-color .15s,color .15s,opacity .15s}
+.mvb .i{width:18px;height:18px}
+.mvb:disabled{opacity:.24;cursor:default}
+.card.dragging{position:relative;z-index:15;background:var(--bg);box-shadow:0 8px 24px rgba(15,23,42,.14),0 0 0 1px var(--line);transition:none;cursor:grabbing}
+.card.dragging::after{opacity:0}
+.card.dragging .vdrag{cursor:grabbing;color:var(--pri)}
+.card.dragging .vnum{background:var(--pc);color:var(--opc)}
+.list.is-dragging{user-select:none;-webkit-user-select:none}
+
 /* uitgeklapte rij */
 .tti{display:block;width:100%;border:0;border-radius:0;background:none;resize:none;outline:none;overflow:hidden;padding:2px 0;font-size:17px;line-height:1.4;font-weight:500;border-bottom:1px solid transparent}
 .tti:focus{border-bottom-color:var(--pri)}
@@ -271,6 +291,10 @@ label.lab{display:block}
  .card:not(.open):hover::after{opacity:0}
  .sw:hover .tr{background:#cbcfd6}
  .sw[aria-checked=true]:hover .tr{background:var(--opc)}
+ .tdb:hover{background:var(--s2);color:var(--ink)}
+ .tdb[aria-pressed=true]:hover{background:#dbe8fd;color:var(--opc)}
+ .vdrag:hover{color:var(--mut)}
+ .mvb:not(:disabled):hover{background:var(--s2);color:var(--ink)}
  .seg button:hover{color:var(--ink)}
  .chip:hover{border-color:#c5cad2}
  .chip[aria-pressed=true]:hover{border-color:var(--pc)}
@@ -278,10 +302,22 @@ label.lab{display:block}
  .dy[aria-pressed=true]:hover>span{background:var(--opc)}
  .menu button:hover,.menu a:hover{background:var(--s1)}
 }
+@media(max-width:420px){
+ .nv{font-size:10.5px}
+ .pill{width:44px}
+ .bdg{left:26px}
+ .card.vc .ch{column-gap:6px}
+ .card.vc .vdrag{gap:1px;padding-right:2px}
+ .card.vc .mvb{width:26px}
+ .card.vc .tdb{width:34px;height:36px}
+ .card.vc .tdb[aria-pressed=true]{width:32px;height:32px;margin:2px 1px}
+ .card.vc .sw{width:46px}
+}
 @media(max-width:380px){
  :root{--g:16px}
- .nv{font-size:10.5px}
- .pill{width:46px}
+ .nv{font-size:10px}
+ .pill{width:40px}
+ .bdg{left:23px}
 }
 @media(min-width:600px){
  .dlg{inset:auto;left:50%;top:50%;width:min(520px,calc(100% - 48px));max-height:min(780px,calc(100% - 48px));border-radius:20px;box-shadow:0 24px 64px rgba(15,23,42,.22);transform:translate(-50%,-47%)}
@@ -320,6 +356,7 @@ label.lab{display:block}
   <div class="navi">
    <button class="nv" type="button" data-tab="taken" aria-current="page"><span class="pill" data-i="list"><b class="bdg" id="bdg" hidden></b></span>Taken</button>
    <button class="nv" type="button" data-tab="projecten"><span class="pill" data-i="folder"></span>Projecten</button>
+   <button class="nv" type="button" data-tab="vandaag"><span class="pill" data-i="sun"><b class="bdg" id="bdgV" hidden></b></span>Vandaag</button>
    <button class="nv" type="button" data-tab="notities"><span class="pill" data-i="note"></span>Notities</button>
    <button class="nv" type="button" data-tab="agenda"><span class="pill" data-i="month"></span>Agenda</button>
    <button class="nv" type="button" data-tab="klaar"><span class="pill" data-i="taskalt"></span>Klaar</button>
@@ -486,7 +523,11 @@ const I={
  folder:ico('M9.17 6l2 2H20v10H4V6h5.17M10 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z'),
  sort:ico('M3 18h6v-2H3v2zM3 6v2h18V6H3zm0 7h12v-2H3v2z'),
  note:ico('M3 10h11v2H3v-2zm0-2h11V6H3v2zm0 8h7v-2H3v2zm15.01-3.13.71-.71a.996.996 0 0 1 1.41 0l.71.71c.39.39.39 1.02 0 1.41l-.71.71-2.12-2.12zm-.71.71-5.3 5.3V21h2.12l5.3-5.3-2.12-2.12z'),
- link:ico('M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z')
+ link:ico('M3.9 12c0-1.71 1.39-3.1 3.1-3.1h4V7H7c-2.76 0-5 2.24-5 5s2.24 5 5 5h4v-1.9H7c-1.71 0-3.1-1.39-3.1-3.1zM8 13h8v-2H8v2zm9-6h-4v1.9h4c1.71 0 3.1 1.39 3.1 3.1s-1.39 3.1-3.1 3.1h-4V17h4c2.76 0 5-2.24 5-5s-2.24-5-5-5z'),
+ sun:ico('M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zm0 8c-1.65 0-3-1.35-3-3s1.35-3 3-3 3 1.35 3 3-1.35 3-3 3zM11 2h2v3h-2V2zm0 17h2v3h-2v-3zM2 11h3v2H2v-2zm17 0h3v2h-3v-2zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM17.66 7.76l-1.42-1.42 2.12-2.12 1.42 1.42zM6.34 16.24l1.42 1.42-2.12 2.12-1.42-1.42z'),
+ sunf:ico('M12 7c-2.76 0-5 2.24-5 5s2.24 5 5 5 5-2.24 5-5-2.24-5-5-5zM11 2h2v3h-2V2zm0 17h2v3h-2v-3zM2 11h3v2H2v-2zm17 0h3v2h-3v-2zM4.22 5.64l1.42-1.42 2.12 2.12-1.42 1.42zM16.24 17.66l1.42-1.42 2.12 2.12-1.42 1.42zM17.66 7.76l-1.42-1.42 2.12-2.12 1.42 1.42zM6.34 16.24l1.42 1.42-2.12 2.12-1.42-1.42z'),
+ dn:ico('M16.59 8.59 12 13.17 7.41 8.59 6 10l6 6 6-6z'),
+ drag:ico('M11 18c0 1.1-.9 2-2 2s-2-.9-2-2 .9-2 2-2 2 .9 2 2zm-2-8c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0-6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm6 4c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z')
 };
 $$('[data-i]').forEach(el=>el.insertAdjacentHTML('afterbegin',I[el.dataset.i]));
 const autosize=el=>{if(!el)return;el.style.height='auto';el.style.height=el.scrollHeight+'px'};
@@ -501,6 +542,7 @@ function norm(v,id){
  return {id,kind,title:String(v.title??'').slice(0,300),date:DRE.test(v.date)?v.date:'',time:TRE.test(v.time)?v.time:'',done:!!v.done,doneAt:+v.doneAt||0,
   prio:[0,1,2,3].includes(+v.prio)?+v.prio:0,list:String(v.list??'').slice(0,40),notes:String(v.notes??'').slice(0,5000),repeat:has(REP,v.repeat)?v.repeat:'',
   subs:Array.isArray(v.subs)?v.subs.filter(s=>s&&typeof s==='object').slice(0,100).map((s,i)=>({id:String(s.id||'s'+i),t:String(s.t??'').slice(0,160),d:!!s.d})):[],
+  today:!!v.today,todayOrder:Number.isFinite(+v.todayOrder)&&+v.todayOrder>0?+v.todayOrder:0,
   created:+v.created||0,updated:+v.updated||0};
 }
 const mk=o=>norm({created:Date.now(),...o},newId());
@@ -508,6 +550,8 @@ const plain=t=>{const {id,...r}=t;return {...r,subs:t.subs.map(s=>({...s}))}};
 const copyOf=t=>norm(plain(t),t.id);
 const isP=t=>t.kind==='project', isN=t=>t.kind==='note';
 const taskList=()=>[...S.tasks.values()].filter(t=>!isN(t));
+const todayItems=()=>taskList().filter(t=>!t.done&&t.today).sort((a,b)=>(a.todayOrder||1e9)-(b.todayOrder||1e9)||a.created-b.created);
+const nextTodayOrder=()=>{ let m=0; for(const t of taskList()) if(!t.done&&t.today&&t.todayOrder>m) m=t.todayOrder; return m+1 };
 
 const S={tasks:new Map(),tab:'taken',open:null,calOpen:false,q:null,loaded:false,slow:false,failed:false,day:today(),agDay:today(),sync:'wait'};
 const CALM={};
@@ -521,9 +565,20 @@ const KEY='takenlijst.v1', GC='takenlijst.google.cache', GO='takenlijst.google.o
 const outbox=new Map(), dirty=new Map();
 let sending=false, fails=0, retryT=0, gen=0, cacheT=0;
 function save(t,delay=0){
- t.updated=Date.now(); S.tasks.set(t.id,t); clearTimeout(dirty.get(t.id));
+ t.updated=Math.max(Date.now(),(t.updated||0)+1); S.tasks.set(t.id,t); clearTimeout(dirty.get(t.id));
  if(delay) dirty.set(t.id,setTimeout(()=>{dirty.delete(t.id);queue(t.id)},delay));
  else {dirty.delete(t.id);queue(t.id)}
+ render();
+}
+function saveMany(arr){
+ if(!arr.length) return;
+ const now=Date.now();
+ for(const t of arr){
+  t.updated=Math.max(now,(t.updated||0)+1); S.tasks.set(t.id,t); clearTimeout(dirty.get(t.id)); dirty.delete(t.id);
+  if(MODE!=='local') outbox.set(t.id,{t:plain(t)});
+ }
+ if(MODE==='local'){ if(!ls.set(KEY,JSON.stringify([...S.tasks.values()]))) snack('Opslaan in deze browser lukt niet.') }
+ else { keepLocal(); kick() }
  render();
 }
 function remove(id){ clearTimeout(dirty.get(id)); dirty.delete(id); S.tasks.delete(id); if(S.open===id) S.open=null; queue(id); render() }
@@ -694,6 +749,7 @@ function metaHTML(t,ctx){
  return `<div class="mw"><div class="meta">${m.join('')}</div>${progHTML(t)}</div>`;
 }
 const swHTML=t=>`<button type="button" class="sw" role="switch" aria-checked="${t.done}" data-a="done" aria-label="Afgerond: ${esc(t.title||'Zonder titel')}" title="${t.done?'Terugzetten':'Afronden'}"><span class="tr"><span class="th">${I.check}</span></span></button>`;
+const tdbHTML=t=>t.done?'':`<button type="button" class="tdb" data-a="tod" aria-pressed="${t.today}" aria-label="${t.today?'Verwijderen uit Vandaag':'Toevoegen aan Vandaag'}: ${esc(t.title||'Zonder titel')}" title="${t.today?'Verwijderen uit Vandaag':'Toevoegen aan Vandaag'}">${t.today?I.sunf:I.sun}</button>`;
 function dateChips(sel,act,withCal,proj){
  const seen=new Set(['']), out=[];
  for(const [k,l] of proj?QP:QD){ const v=qd(k); if(seen.has(v)) continue; seen.add(v); out.push(`<button type="button" class="chip" data-a="${act}" data-v="${k}" data-fk="${act}:${k}" aria-pressed="${v===sel}">${l}</button>`) }
@@ -724,17 +780,29 @@ function exHTML(t){
  <p class="stamp" data-stamp>${esc(stamp(t))}</p>
 </div>`;
 }
-function cardHTML(t,ctx){
+function cardHTML(t,ctx,vi){
  const o=S.open===t.id;
- return `<div class="card p${t.prio}${t.done?' done':''}${o?' open':''}" data-k="c:${esc(t.id)}" data-id="${esc(t.id)}" data-kind="${t.kind}"><div class="ch" data-a="card">${o
+ const lead=vi?`<div class="vdrag" data-a="vdrag" title="Slepen om volgorde te wijzigen" aria-label="Sleep om te verplaatsen">${I.drag}<span class="vnum">${vi.idx+1}</span></div>`:'';
+ const mv=vi?`<div class="vmv" data-a="noop"><button type="button" class="mvb" data-a="vup" data-fk="vu:${esc(t.id)}" aria-label="Omhoog: ${esc(t.title||'Zonder titel')}" title="Omhoog"${vi.idx===0?' disabled':''}>${I.up}</button><button type="button" class="mvb" data-a="vdn" data-fk="vd:${esc(t.id)}" aria-label="Omlaag: ${esc(t.title||'Zonder titel')}" title="Omlaag"${vi.idx>=vi.total-1?' disabled':''}>${I.dn}</button></div>`:'';
+ return `<div class="card p${t.prio}${t.done?' done':''}${vi?' vc':''}${o?' open':''}" data-k="c:${esc(t.id)}" data-id="${esc(t.id)}" data-kind="${t.kind}"><div class="ch" data-a="card">${lead}${o
   ?`<div class="tx"><textarea class="tti" data-f="title" rows="1" maxlength="300" placeholder="Titel" aria-label="Titel">${esc(t.title)}</textarea>${metaHTML(t,ctx)}</div>`
-  :`<button type="button" class="tx" data-a="card" aria-expanded="false"><div class="tt">${esc(t.title||'Zonder titel')}</div>${metaHTML(t,ctx)}</button>`}${swHTML(t)}</div>${o?exHTML(t):''}</div>`;
+  :`<button type="button" class="tx" data-a="card" aria-expanded="false"><div class="tt">${esc(t.title||'Zonder titel')}</div>${metaHTML(t,ctx)}</button>`}<div class="ca" data-a="noop">${mv}${tdbHTML(t)}${swHTML(t)}</div></div>${o?exHTML(t):''}</div>`;
 }
-function updCard(el,t,ctx){
+function updCard(el,t,ctx,vi){
  if(el.dataset.kind!==t.kind) return false;
- el.className=`card p${t.prio}${t.done?' done':''} open`;
+ if(el.classList.contains('vc')!==!!vi) return false;
+ if(!!$('.tdb',el)===!!t.done) return false;
+ el.className=`card p${t.prio}${t.done?' done':''}${vi?' vc':''} open`;
  $('.mw',el).outerHTML=metaHTML(t,ctx);
  const sw=$('.ch .sw',el); sw.setAttribute('aria-checked',t.done); sw.title=t.done?'Terugzetten':'Afronden';
+ const td=$('.tdb',el);
+ if(td){ td.setAttribute('aria-pressed',t.today); td.innerHTML=t.today?I.sunf:I.sun; td.title=t.today?'Verwijderen uit Vandaag':'Toevoegen aan Vandaag'; td.setAttribute('aria-label',`${t.today?'Verwijderen uit Vandaag':'Toevoegen aan Vandaag'}: ${t.title||'Zonder titel'}`) }
+ if(vi){
+  const vn=$('.vnum',el); if(vn) vn.textContent=vi.idx+1;
+  const vu=$('[data-a=vup]',el), vd=$('[data-a=vdn]',el);
+  if(vu) vu.disabled=vi.idx===0;
+  if(vd) vd.disabled=vi.idx>=vi.total-1;
+ }
  const set=(sel,v)=>{const f=$(sel,el); if(f&&document.activeElement!==f&&f.value!==v){f.value=v;if(f.tagName==='TEXTAREA')autosize(f)}};
  set('[data-f=title]',t.title); set('[data-f=time]',t.time); set('[data-f=repeat]',t.repeat); set('[data-f=list]',t.list); set('[data-f=notes]',t.notes);
  const nt=$('[data-a=notime]',el); if(nt) nt.hidden=!t.time;
@@ -751,9 +819,9 @@ function updCard(el,t,ctx){
  $('[data-stamp]',el).textContent=stamp(t);
 }
 const autoCard=el=>{ if(el.classList.contains('open')) $$('textarea',el).forEach(autosize) };
-function cardItem(t,ctx){
+function cardItem(t,ctx,vi=null){
  const o=S.open===t.id;
- return {k:'c:'+t.id,sig:JSON.stringify([t,ctx,o,o&&S.calOpen,o&&CALM.card,S.day]),html:()=>cardHTML(t,ctx),upd:o?el=>updCard(el,t,ctx):null,after:autoCard};
+ return {k:'c:'+t.id,sig:JSON.stringify([t,ctx,vi,o,o&&S.calOpen,o&&CALM.card,S.day]),html:()=>cardHTML(t,ctx,vi),upd:o?el=>updCard(el,t,ctx,vi):null,after:autoCard};
 }
 const emptyHTML=(h,p,btns='',ic='list')=>`<div class="empty"><div class="eic">${I[ic]}</div><h3>${h}</h3><p>${p}</p>${btns?`<div class="inl">${btns}</div>`:''}</div>`;
 const skel=()=>it('sk',`<div>${'<div class="sk"></div>'.repeat(4)}</div>`);
@@ -798,6 +866,18 @@ function renderProjecten(){
   items.push(it('h:'+k,`<h2 class="gh">${label}<span class="n">${g.length}</span></h2>`));
   g.forEach(t=>items.push(cardItem(t,'proj')));
  }
+ patch(L,items);
+}
+function renderVandaag(){
+ ensureView('vandaag','<div class="list" id="L"></div>');
+ const L=$('#L'); if(!S.loaded) return notReady(L);
+ const list=todayItems(), items=[];
+ if(!list.length){
+  patch(L,[it('e:v',emptyHTML('Nog niets voor vandaag gekozen','Tik bij je taken of projecten op het zon-icoon naast het schuifje om ze hier toe te voegen, en zet ze in volgorde van prioriteit.','<button type="button" class="btn" data-a="gotab" data-v="taken">Naar Taken</button><button type="button" class="tb" data-a="gotab" data-v="projecten">Naar Projecten</button>','sun'))]);
+  return;
+ }
+ items.push(it('h:v',`<h2 class="gh">Focus voor vandaag<span class="n">${list.length}</span><button type="button" class="tb red" data-a="vclear">${I.sweep}Lijst leegmaken</button></h2>`));
+ list.forEach((t,idx)=>items.push(cardItem(t,'vandaag',{idx,total:list.length})));
  patch(L,items);
 }
 function renderKlaar(){
@@ -876,17 +956,18 @@ function renderSearch(){
  if(!all.length) items.push(it('e:s',emptyHTML('Niets gevonden',`Geen taken of notities met ‘${esc(S.q.trim())}’.`,'','search')));
  patch(L,items);
 }
-const TITLES={taken:'Taken',projecten:'Projecten',notities:'Notities',agenda:'Agenda',klaar:'Klaar'};
+const TITLES={taken:'Taken',projecten:'Projecten',vandaag:'Vandaag',notities:'Notities',agenda:'Agenda',klaar:'Klaar'};
 function renderChrome(){
  document.body.dataset.tab=S.tab;
  $('#h1').textContent=TITLES[S.tab];
  $$('.nv').forEach(b=>b.dataset.tab===S.tab?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
- const all=taskList(), undone=all.filter(t=>!t.done), open=undone.filter(t=>!isP(t)), late=open.filter(t=>t.date&&t.date<S.day).length, tod=open.filter(t=>t.date===S.day).length;
+ const all=taskList(), undone=all.filter(t=>!t.done), open=undone.filter(t=>!isP(t)), late=open.filter(t=>t.date&&t.date<S.day).length, tod=open.filter(t=>t.date===S.day).length, vOpen=undone.filter(t=>t.today).length;
  let sub=esc(cap(F.long.format(new Date())));
  const nn=S.tasks.size-all.length;
- if(S.loaded) sub+=S.tab==='notities'?(nn?` · ${nn} ${nn===1?'notitie':'notities'}`:''):S.tab==='klaar'?` · ${all.length-undone.length} afgerond`:S.tab==='projecten'?` · ${undone.length-open.length} lopend`:` · ${open.length} open${late?`, <span class="late">${late} te laat</span>`:''}`;
+ if(S.loaded) sub+=S.tab==='notities'?(nn?` · ${nn} ${nn===1?'notitie':'notities'}`:''):S.tab==='klaar'?` · ${all.length-undone.length} afgerond`:S.tab==='projecten'?` · ${undone.length-open.length} lopend`:S.tab==='vandaag'?` · ${vOpen} te doen`:` · ${open.length} open${late?`, <span class="late">${late} te laat</span>`:''}`;
  $('#sub').innerHTML=sub;
  const b=$('#bdg'); b.hidden=!S.loaded||!(late+tod); b.textContent=late+tod>99?'99+':late+tod; b.classList.toggle('late',late>0);
+ const bv=$('#bdgV'); bv.hidden=!S.loaded||!vOpen; bv.textContent=vOpen>99?'99+':vOpen;
  $('#menuBtn').hidden=!(PAKKET||MODE==='claude'||(MODE==='google'&&SHEET)||all.length>undone.length);
  const lists=[...new Set(all.map(t=>t.list.trim()).filter(Boolean))].sort((a,c)=>a.localeCompare(c,'nl'));
  const dl=lists.map(l=>`<option value="${esc(l)}"></option>`).join(''); if($('#lists').innerHTML!==dl) $('#lists').innerHTML=dl;
@@ -895,7 +976,7 @@ function render(){
  if(today()!==S.day){ S.day=today() }
  renderChrome();
  const fl=S.q!==null?'Nieuwe taak':S.tab==='projecten'?'Nieuw project':S.tab==='notities'?'Nieuwe notitie':'Nieuwe taak', fb=$('#fab'); if(fb.title!==fl+' (N)'){ fb.title=fl+' (N)'; fb.setAttribute('aria-label',fl) }
- if(S.q!==null) renderSearch(); else if(S.tab==='projecten') renderProjecten(); else if(S.tab==='notities') renderNotities(); else if(S.tab==='agenda') renderAgenda(); else if(S.tab==='klaar') renderKlaar(); else renderTaken();
+ if(S.q!==null) renderSearch(); else if(S.tab==='projecten') renderProjecten(); else if(S.tab==='vandaag') renderVandaag(); else if(S.tab==='notities') renderNotities(); else if(S.tab==='agenda') renderAgenda(); else if(S.tab==='klaar') renderKlaar(); else renderTaken();
 }
 
 /* ---------- acties ---------- */
@@ -917,15 +998,15 @@ function setDone(id,done,sw){
  const commit=()=>{
   const c=S.tasks.get(id); if(!c) return;
   flushDirty(id);
-  const nt={...c,done,doneAt:done?Date.now():0}; let next=null;
-  if(done&&c.repeat){ next=mk({...plain(c),done:false,doneAt:0,date:nextDate(c),subs:c.subs.map(s=>({...s,d:false}))}); nt.repeat='' }
+  const nt={...c,done,doneAt:done?Date.now():0,...(done?{today:false,todayOrder:0}:{})}; let next=null;
+  if(done&&c.repeat){ next=mk({...plain(c),done:false,doneAt:0,today:false,todayOrder:0,date:nextDate(c),subs:c.subs.map(s=>({...s,d:false}))}); nt.repeat='' }
   if(S.open===id&&done&&S.tab!=='agenda') S.open=null;
   save(nt); if(next) save(next);
   if(done) snack(next?`Afgerond. Volgende keer: ${dayName(next.date).toLowerCase()}`:isP(c)?'Project afgerond':'Taak afgerond',()=>{save(copyOf(before)); if(next) remove(next.id)});
   else snack(isP(c)?'Teruggezet naar je projecten':'Teruggezet naar je takenlijst',()=>save(copyOf(before)));
  };
  const card=sw?.closest('.card');
- if(done&&card&&(S.tab==='taken'||S.tab==='projecten')&&S.q===null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ if(done&&card&&(S.tab==='taken'||S.tab==='projecten'||S.tab==='vandaag')&&S.q===null&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
   sw.setAttribute('aria-checked','true'); card.classList.add('fin');
   setTimeout(()=>{ card.style.height=card.offsetHeight+'px'; card.style.overflow='hidden'; card.offsetHeight; card.classList.add('gone'); card.style.height='0px'; setTimeout(commit,250) },420);
  } else commit();
@@ -950,9 +1031,49 @@ function commitCompose(quiet){
  if(!quiet){ render(); flash(id) } return true;
 }
 function focusCompose(){ const el=$('#nNew'); if(!el) return; scrollTo({top:0,behavior:'smooth'}); el.focus({preventScroll:true}) }
+function toggleToday(id){
+ const t=S.tasks.get(id); if(!t||isN(t)||t.done) return;
+ flushDirty(id);
+ const before=copyOf(t), on=!t.today;
+ const nt={...t,today:on,todayOrder:on?nextTodayOrder():0};
+ if(!on&&S.open===id&&S.tab==='vandaag'){ S.open=null; S.calOpen=false }
+ save(nt);
+ snack(on?'Toegevoegd aan Vandaag':'Verwijderd uit Vandaag',()=>{
+  const cur_=S.tasks.get(id); if(cur_&&!cur_.done) save({...cur_,today:before.today,todayOrder:before.todayOrder});
+ });
+}
+function applyTodayOrder(ids){
+ const changed=[];
+ ids.forEach((id,i)=>{
+  const t=S.tasks.get(id); if(!t||!t.today||t.done) return;
+  const ord=i+1; if(t.todayOrder!==ord) changed.push({...t,todayOrder:ord});
+ });
+ if(changed.length) saveMany(changed); else render();
+}
+function moveToday(id,dir){
+ const list=todayItems(), i=list.findIndex(t=>t.id===id), j=i+dir;
+ if(i<0||j<0||j>=list.length) return;
+ [list[i],list[j]]=[list[j],list[i]];
+ applyTodayOrder(list.map(t=>t.id));
+ const fk=(dir<0?'vu:':'vd:')+id, btn=$(`[data-fk="${CSS.escape(fk)}"]`);
+ if(btn&&!btn.disabled) btn.focus({preventScroll:true});
+ else $(`[data-fk="${CSS.escape((dir<0?'vd:':'vu:')+id)}"]`)?.focus({preventScroll:true});
+}
+function clearToday(){
+ const list=taskList().filter(t=>t.today); if(!list.length) return;
+ const snap=list.map(copyOf);
+ if(S.tab==='vandaag'&&S.open){ leave(S.open); S.open=null; S.calOpen=false }
+ saveMany(list.map(t=>({...t,today:false,todayOrder:0})));
+ snack(snap.length===1?'1 taak uit Vandaag gehaald (taken blijven bewaard)':`${snap.length} taken uit Vandaag gehaald (taken blijven bewaard)`,()=>{
+  const restore=[];
+  for(const b of snap){ const cur_=S.tasks.get(b.id); if(cur_&&!cur_.done) restore.push({...cur_,today:true,todayOrder:b.todayOrder}) }
+  if(restore.length) saveMany(restore);
+ });
+}
 function dup(id){
  const t=S.tasks.get(id); if(!t) return; flushDirty(id);
- const c=mk({...plain(t),title:t.title+' (kopie)',done:false,doneAt:0}); S.open=c.id; S.calOpen=false; save(c);
+ const inV=S.tab==='vandaag'&&S.q===null;
+ const c=mk({...plain(t),title:t.title+' (kopie)',done:false,doneAt:0,today:inV,todayOrder:inV?nextTodayOrder():0}); S.open=c.id; S.calOpen=false; save(c);
  const el=cardEl(c.id); el?.scrollIntoView({block:'nearest',behavior:'smooth'}); snack('Taak gedupliceerd',()=>remove(c.id));
 }
 function clearDone(){
@@ -1010,8 +1131,14 @@ function flash(id){ const el=cardEl(id); if(!el) return; el.classList.add('new')
 $('#view').addEventListener('click',async e=>{
  const a=e.target.closest('[data-a]'); if(!a) return;
  const card=a.closest('.card'), id=card?.dataset.id, act=a.dataset.a;
+ if(act==='noop'||act==='vdrag') return;
  if(act==='card'){ if(e.target.closest('textarea,input,select')) return; toggleCard(id,e.detail===0); return }
  if(act==='done'){ if(!card.classList.contains('fin')) setDone(id,a.getAttribute('aria-checked')!=='true',a); return }
+ if(act==='tod'){ if(!card?.classList.contains('fin')) toggleToday(id); return }
+ if(act==='vup'){ if(!card?.classList.contains('fin')) moveToday(id,-1); return }
+ if(act==='vdn'){ if(!card?.classList.contains('fin')) moveToday(id,1); return }
+ if(act==='vclear') return clearToday();
+ if(act==='gotab') return setTab(a.dataset.v);
  if(act==='dq'){ S.calOpen=false; upd({date:qd(a.dataset.v)}); return }
  if(act==='dsw'){ const t=cur(); if(!t) return; S.calOpen=false; if(t.date) upd({date:'',time:'',repeat:''}); else upd({date:isP(t)?addMonths(1):today()}); return }
  if(act==='nklaar'){ commitCompose(); return }
@@ -1068,6 +1195,81 @@ $('#view').addEventListener('submit',e=>{
  save({...t,subs:[...t.subs,{id:'s'+Date.now().toString(36),t:v,d:false}]}); inp.value=''; inp.focus();
 });
 
+/* slepen om volgorde in Vandaag aan te passen (muis én touch) */
+let DRAG=null;
+$('#view').addEventListener('pointerdown',e=>{
+ if(e.pointerType==='mouse'&&e.button!==0) return;
+ const h=e.target.closest('.vdrag'); if(!h||S.tab!=='vandaag'||S.q!==null) return;
+ const card=h.closest('.card.vc'), L=$('#L'); if(!card||!L||card.classList.contains('open')||card.classList.contains('fin')) return;
+ const cards=()=>[...L.querySelectorAll(':scope > .card.vc')];
+ if(cards().length<2) return;
+ e.preventDefault();
+ try{ h.setPointerCapture(e.pointerId) }catch(err){}
+ DRAG={pid:e.pointerId,h,card,L,startY:e.clientY,anchorDocY:e.clientY+scrollY,active:false,origIds:cards().map(c=>c.dataset.id),cards};
+});
+function updateDrag(clientY){
+ if(!DRAG) return;
+ if(!DRAG.active){
+  if(Math.abs(clientY-DRAG.startY)<5) return;
+  DRAG.active=true;
+  DRAG.card.classList.add('dragging');
+  DRAG.L.classList.add('is-dragging');
+ }
+ const {card,L}=DRAG;
+ let dy=(clientY+scrollY)-DRAG.anchorDocY;
+ card.style.transform=`translateY(${dy}px)`;
+ let moved=false;
+ for(let g=0;g<50;g++){
+  const rect=card.getBoundingClientRect(), mid=rect.top+rect.height/2;
+  const prev=card.previousElementSibling;
+  if(prev&&prev.classList.contains('vc')){
+   const pr=prev.getBoundingClientRect();
+   if(mid<pr.top+pr.height/2){
+    const bTop=card.offsetTop;
+    L.insertBefore(card,prev);
+    DRAG.anchorDocY+=card.offsetTop-bTop;
+    dy=(clientY+scrollY)-DRAG.anchorDocY;
+    card.style.transform=`translateY(${dy}px)`;
+    moved=true; continue;
+   }
+  }
+  const next=card.nextElementSibling;
+  if(next&&next.classList.contains('vc')){
+   const nr=next.getBoundingClientRect();
+   if(mid>nr.top+nr.height/2){
+    const bTop=card.offsetTop;
+    L.insertBefore(next,card);
+    DRAG.anchorDocY+=card.offsetTop-bTop;
+    dy=(clientY+scrollY)-DRAG.anchorDocY;
+    card.style.transform=`translateY(${dy}px)`;
+    moved=true; continue;
+   }
+  }
+  break;
+ }
+ if(moved) DRAG.cards().forEach((c,i)=>{ const n=$('.vnum',c); if(n) n.textContent=i+1 });
+ const edge=88;
+ if(clientY<edge&&scrollY>0) scrollBy(0,-8);
+ else if(clientY>innerHeight-edge) scrollBy(0,8);
+}
+function endDrag(cancel){
+ if(!DRAG) return;
+ const d=DRAG; DRAG=null;
+ try{ if(d.h.hasPointerCapture?.(d.pid)) d.h.releasePointerCapture(d.pid) }catch(err){}
+ d.card.classList.remove('dragging');
+ d.card.style.transform='';
+ d.L.classList.remove('is-dragging');
+ if(!d.active) return;
+ if(cancel){ render(); return }
+ const newIds=d.cards().map(c=>c.dataset.id);
+ const changed=newIds.length===d.origIds.length&&newIds.some((id,i)=>id!==d.origIds[i]);
+ if(changed) applyTodayOrder(newIds);
+ else render();
+}
+addEventListener('pointermove',e=>{ if(DRAG&&e.pointerId===DRAG.pid) updateDrag(e.clientY) });
+addEventListener('pointerup',e=>{ if(DRAG&&e.pointerId===DRAG.pid) endDrag(false) });
+addEventListener('pointercancel',e=>{ if(DRAG&&e.pointerId===DRAG.pid) endDrag(true) });
+
 /* kalenders: agenda, kaart en nieuwe taak */
 document.addEventListener('click',e=>{
  const nav=e.target.closest('[data-cal]'), day=e.target.closest('.dy'); if(!nav&&!day) return;
@@ -1123,14 +1325,15 @@ $('#addForm').addEventListener('submit',e=>{
  e.preventDefault();
  const st=addState(), title=(st.active?st.p.title:st.raw).replace(/\s+/g,' ').trim();
  if(!title){ $('#aTitle').focus(); return }
- const t=mk({kind:A.kind,title,date:st.date,time:A.kind?'':st.time});
+ const inV=S.tab==='vandaag'&&S.q===null&&!A.kind;
+ const t=mk({kind:A.kind,title,date:st.date,time:A.kind?'':st.time,today:inV,todayOrder:inV?nextTodayOrder():0});
  closeDlg('#addDlg',true);
  if(S.q!==null) closeSearch(true);
  if(A.kind) S.tab='projecten'; else if(S.tab==='klaar'||S.tab==='projecten'||S.tab==='notities') S.tab='taken';
  if(S.tab==='agenda'){ if(t.date){ S.agDay=t.date; CALM.ag=t.date.slice(0,7) } else S.tab='taken' }
  if(S.open) flushDirty(S.open); S.open=null;
  save(t); flash(t.id);
- snack(A.kind?`Project toegevoegd${t.date?', deadline '+dayName(t.date).toLowerCase():''}`:`Toegevoegd${t.date?' voor '+dayName(t.date).toLowerCase():' zonder datum'}`,()=>remove(t.id));
+ snack(inV?'Toegevoegd aan Vandaag':A.kind?`Project toegevoegd${t.date?', deadline '+dayName(t.date).toLowerCase():''}`:`Toegevoegd${t.date?' voor '+dayName(t.date).toLowerCase():' zonder datum'}`,()=>remove(t.id));
 });
 
 /* ---------- dialogen, menu, zoeken ---------- */
@@ -1384,7 +1587,7 @@ addEventListener('appinstalled',()=>{ INSTALL=null; render() });
 
 let pulling=false;
 async function pull(first){
- if(MODE!=='google'||pulling||sending) return;
+ if(MODE!=='google'||pulling||sending||DRAG) return;
  pulling=true; const g=gen;
  try{
   const arr=JSON.parse(await gcall('takenLaden'));
